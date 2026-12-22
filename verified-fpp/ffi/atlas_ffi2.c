@@ -33,6 +33,12 @@
   FPP_STATS=1    report the numbers of calls and the time spent in atlas
   FPP_SLOW=secs  report every atlas call that takes longer than this
 
+  FPP_ATLAS_MAXRSS=megabytes  atlas keeps what it has computed and can grow
+  to many gigabytes in a long run.  With this variable set, the memory of
+  the atlas process is looked at every 50 queries, and when it is above the
+  limit the process is stopped and a new one is started for the next query.
+  Nothing but atlas's own tables is lost.
+
   This file is trusted, not verified.  The verified program treats what it
   returns as the value of a pure function of the query.
 */
@@ -46,9 +52,11 @@
 #include <time.h>
 #include <sys/types.h>
 #include <sys/stat.h>
+#include <sys/wait.h>
 
 static FILE *to_atlas = NULL, *from_atlas = NULL;
-static unsigned long n_calls = 0, n_hits = 0, n_atlas = 0;
+static pid_t atlas_pid = 0;
+static unsigned long n_calls = 0, n_hits = 0, n_atlas = 0, n_restarts = 0;
 static double t_atlas = 0.0;
 
 static void die(const char *msg, const char *detail) {
@@ -82,9 +90,51 @@ static void start_atlas(void) {
   }
   close(in[0]); close(out[1]);
   signal(SIGPIPE, SIG_IGN);
+  atlas_pid = pid;
   to_atlas = fdopen(in[1], "w");
   from_atlas = fdopen(out[0], "r");
   if (to_atlas == NULL || from_atlas == NULL) die("cannot open pipes", NULL);
+}
+
+/* Resident memory in kB of process pid, 0 if it cannot be read. */
+static long rss_of(pid_t pid) {
+  char path[64];
+  long size = 0, res = 0;
+  FILE *f;
+  snprintf(path, sizeof path, "/proc/%ld/statm", (long)pid);
+  f = fopen(path, "r");
+  if (f == NULL) return 0;
+  if (fscanf(f, "%ld %ld", &size, &res) != 2) res = 0;
+  fclose(f);
+  return res * (sysconf(_SC_PAGESIZE) / 1024);
+}
+
+/* Resident memory in kB of the shell that was started and of its children
+   (atlas is the shell itself or a child of it, depending on the command). */
+static long atlas_rss(void) {
+  char path[96];
+  long total = rss_of(atlas_pid), child;
+  FILE *f;
+  snprintf(path, sizeof path, "/proc/%ld/task/%ld/children",
+           (long)atlas_pid, (long)atlas_pid);
+  f = fopen(path, "r");
+  if (f != NULL) {
+    while (fscanf(f, "%ld", &child) == 1) total += rss_of((pid_t)child);
+    fclose(f);
+  }
+  return total;
+}
+
+/* Ends the atlas process, which is idle: it sees the end of its input and
+   quits.  The next query starts a new one. */
+static void stop_atlas(void) {
+  int status;
+  fclose(to_atlas);
+  fclose(from_atlas);
+  to_atlas = from_atlas = NULL;
+  waitpid(atlas_pid, &status, 0);
+  atlas_pid = 0;
+  n_restarts++;
 }
 
 /* Sends the query and the marker; returns the answer (malloc'ed). */
@@ -93,6 +143,11 @@ static char *ask_atlas(const unsigned char *c, long clen) {
   static size_t cap = 0;
   char *reply = NULL;
   ssize_t n;
+  if (to_atlas != NULL && n_atlas % 50 == 0) {
+    const char *lim = getenv("FPP_ATLAS_MAXRSS");
+    if (lim != NULL && atof(lim) > 0 && (double)atlas_rss() > 1024.0 * atof(lim))
+      stop_atlas();
+  }
   if (to_atlas == NULL) start_atlas();
   if (fwrite(c, 1, (size_t)clen, to_atlas) != (size_t)clen ||
       fputs("\nprints(\"@@\")\n", to_atlas) == EOF || fflush(to_atlas) != 0)
@@ -284,5 +339,7 @@ __attribute__((destructor)) static void report(void) {
     fprintf(stderr,
             "ffiatlas: %lu calls, %lu answered from disk, %lu by atlas in %.1f s\n",
             n_calls, n_hits, n_atlas, t_atlas);
+  if (n_restarts > 0)
+    fprintf(stderr, "ffiatlas: atlas was restarted %lu times\n", n_restarts);
   if (to_atlas != NULL) { fputs("quit\n", to_atlas); fflush(to_atlas); }
 }
