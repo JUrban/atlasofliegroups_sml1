@@ -320,7 +320,7 @@ the equality of the two outputs rests on neither assumption.
   process by a new one, between two questions, when the process has grown
   beyond that size (at the split end of E7 an atlas process reached 9.8 GB
   in three hours). Forcing a replacement every 50 questions gave the same
-  output on G2 and on an E7 part.
+  output on G2, on F4 (659 replacements) and on an E7 part.
 - `shards.py` cuts the table into parts and checks the cut against the
   table; the results are merged by `sort -u`.
 
