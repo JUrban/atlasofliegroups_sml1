@@ -381,6 +381,14 @@ on; the script checks this. On F4 the per-element lists are identical
 (x = 0, 57, 113, 170, 228). This is a check of samples, not of the whole
 of E7.
 
+For the whole group, `./v2_chunks.sh E7_s 20 50` runs V2 from scratch on
+all KGB elements, 50 consecutive elements per atlas process, and merges the
+lists into `results/E7_s.v2.out`, to be compared with
+`results/E7_s.lazy.out`. On F4 (10 chunks of 25 elements) this gives the
+same 1864 parameters as the checker. On E7 V2 took 15 to 57 s per element
+at the six sampled ones, which makes about 200 CPU-hours; it has not been
+run yet.
+
 ### E8
 
 Split E8: 320,206 KGB elements, 610,995 FPP vertices (denominator 60), 120
@@ -504,7 +512,7 @@ V2's internal bookkeeping, which the fast program here does not use.
 | `compile2/fpp2CompileScript.sml` | in-logic compilation to `compile2/fpp2.S` |
 | `ffi/atlas_ffi2.c` | the foreign function of `fpp2`, with the answers kept on disk |
 | `gentables.sh`, `shards.py` | tables without faces; cutting them into parts |
-| `build2.sh`, `run2.sh`, `run_shards.sh`, `shard_worker.sh`, `status2.sh`, `compare_faces.py`, `compare_v2_x.sh`, `v2x_list.sh` | scripts for `fpp2` |
+| `build2.sh`, `run2.sh`, `run_shards.sh`, `shard_worker.sh`, `status2.sh`, `compare_faces.py`, `compare_v2_x.sh`, `v2x_list.sh`, `v2_chunks.sh` | scripts for `fpp2` |
 | `tables/`, `results/` | generated tables; outputs of the validation runs |
 
 ## What would come next
