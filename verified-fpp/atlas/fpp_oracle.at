@@ -36,6 +36,10 @@ set fpp_nrm (int x, ratvec lam, ratvec b) = string:
   test (test_no_unitary in FPP_globalDirac.at).  It takes about a
   millisecond.
 
+  If the Dirac inequality fails on a lowest K-type the answer is false
+  (DiracTest in FPP_faces_herm.at, which atlas V2 uses in the same way).
+  It takes a few hundredths of a second.
+
   Otherwise is_unitary is given fpp_quick milliseconds, which is enough for
   most parameters.  If it does not finish, the Hermitian form is computed
   only on the K-types up to a small height above the lowest one, where an
@@ -55,6 +59,7 @@ set fpp_by_height (Param p) = bool:
 set fpp_uni (int x, ratvec lam, ratvec nu) = bool:
   let p = parameter(KGB(G,x),lam,nu) in
   if not is_pos_on_LKTs(p) then false
+  elif not DiracTest(p) then false
   elif fpp_skip > 0 then fpp_skip -:= 1; fpp_by_height(p)
   else
     let r = is_unitary(p,fpp_quick) in

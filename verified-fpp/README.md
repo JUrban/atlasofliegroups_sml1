@@ -295,18 +295,23 @@ the equality of the two outputs rests on neither assumption.
 - The vertex table (`FPP_vertices`) and the positive coroots (`poscoroots`)
   from atlas, in place of the face table.
 - The oracle's route to its answer. `fpp_uni` returns `is_unitary`, but
-  for speed it answers false at once when the Hermitian form is indefinite
-  on the lowest K-types (`is_pos_on_LKTs`, about a millisecond; atlas V2
-  discards a whole pair `(x, λ)` by the same test). Otherwise it gives the
+  for speed it answers false at once in two cases: when the Hermitian form
+  is indefinite on the lowest K-types (`is_pos_on_LKTs`, about a
+  millisecond; atlas V2 discards a whole pair `(x, λ)` by the same test),
+  and when the Dirac inequality fails on a lowest K-type (`DiracTest`, a few
+  hundredths of a second; V2 uses it as well). Otherwise it gives the
   built-in test one second, and if that does not finish it tries
   `is_unitary_to_ht` at two small heights (which answers false only when
   the form is already indefinite there) before the full test. Evidence
   that the answers are those of `is_unitary`: the F4 result is identical
-  with plain `is_unitary`, with the two-stage route and with the full
-  route; and the first 72,508 E7 answers were computed without the
-  lowest-K-type test, which then agreed with all of them (it is false on
-  16,135 of the 27,321 pairs involved; these carry 48,652 of the 67,760
-  "not unitary" answers and none of the 4,748 "unitary" ones).
+  with plain `is_unitary` and with every stage of the route added; the
+  first 72,508 E7 answers were computed without the two quick tests, and
+  the lowest-K-type test agrees with all of them (it is false on 16,135 of
+  the 27,321 pairs involved; these carry 48,652 of the 67,760 "not unitary"
+  answers and none of the 4,748 "unitary" ones); both quick tests accept
+  all 7,255 parameters that had been found unitary when the Dirac test was
+  added; and E7 parts run again with each version of the route gave the
+  same output.
 - `ffi/atlas_ffi2.c` (288 lines). Besides the pipe it keeps the answers of the
   unitarity test on disk, shared between the parts, so that a part that is
   run again, or another part asking the same question, does not ask atlas
@@ -328,22 +333,30 @@ all answers of the unitarity test are kept (`results/E7_s.lazy/`,
 `cache/E7_s/`). When the last part finishes the script writes
 `results/E7_s.lazy.out`.
 
-Status when this was written (2026-12-22, 18:42 UTC): the run was started at
-17:57 UTC on 20 workers; 43 of the 5,064 parts are finished, with 5164
-unitary parameters in them; no part has failed. The parts are taken in a
-fixed random order, so the finished ones are a sample of the whole range
-of KGB elements. Since 18:33 new parts use the lowest-K-type test; at the
-rate measured on them the whole run needs roughly a day. There is no E7
-result yet: `results/E7_s.lazy.out` does not exist until the last part
-is done.
+Status when this was written (2026-12-22, 19:08 UTC): the run was started at
+17:57 UTC on 20 workers; 122 of the 5,064 parts are finished, with 17,494
+unitary parameters in them (counted per part, before merging). The parts
+are taken in a fixed random order, so the finished ones are a sample of the
+whole range of KGB elements. The oracle was made faster twice while the
+run was going (18:33 and 18:58 UTC, see below); six parts that were still
+running with the first version were stopped by hand and are redone at the
+end from the stored answers. At the rate since then, about 6 parts a
+minute, the run ends in the morning of 2026-12-23 (UTC). There is no E7
+result yet: `results/E7_s.lazy.out` does not exist until the last part is
+done.
 
 The cost is the oracle. With plain `is_unitary`, single tests of
 non-unitary parameters at the more split Cartans take from ten seconds to
 several minutes, and sample runs did not get through one KGB element in ten
-minutes. The route described above brings a part of 400 pairs down to
-between 20 seconds and a few minutes of atlas time (three parts timed with
-and without the lowest-K-type test: 721 → 378 s, 602 → 347 s, 334 → 106 s,
-same output).
+minutes. Each stage of the route described above was added after measuring
+it on parts of 400 pairs, with the same output each time:
+
+| part | time-limited and height-limited tests | + lowest K-types | + Dirac |
+|---|---|---|---|
+| 001656 (x from 7097) | 334 s | 106 s | |
+| 002483 (x from 10278) | 721 s | 378 s | 149 s |
+| 002609 (x from 10778) | 602 s | 347 s | 133 s |
+| 003351 (x from 13629) | | 230 s | 121 s |
 
 **Comparison with atlas V2.** atlas ships no list for E7, and V2 was not
 run on all of E7 here. `./compare_v2_x.sh E7_s X` runs V2 from scratch on
@@ -355,13 +368,15 @@ the single KGB element X, and the checker on the same element:
 | 2615 | 83 | 83 | 13, identical | 2 only in the checker's list, 2 only in V2's |
 | 4707 | 77 | 50 | 10, identical | 29 only in the checker's list, 2 only in V2's |
 | 9937 | 29 | 29 | identical | identical |
+| 13500 | 19 | 9 | none | 13 only in the checker's list, 3 only in V2's |
+| 16087 | 13 | 13 | none | 1 only in the checker's list, 1 only in V2's |
 
 The two programs agree on the parameters that live on x itself. They credit
 the others (a parameter of x that is not final is listed in its final form,
 which lives on a smaller Cartan) to different elements: V2 passes over some
-pairs `(x, λ)` altogether. Every one of the 91 parameters listed only by
+pairs `(x, λ)` altogether. Every one of the 105 parameters listed only by
 the checker is in V2's list for the element it lives on, and every one of
-the 4 listed only by V2 is in the checker's list for the element it lives
+the 8 listed only by V2 is in the checker's list for the element it lives
 on; the script checks this. On F4 the per-element lists are identical
 (x = 0, 57, 113, 170, 228). This is a check of samples, not of the whole
 of E7.
@@ -377,7 +392,7 @@ to 248 pairs each, which extrapolates to about 48 million pairs.
 question after 18 s and uses 6.5 GB (`CML_HEAP_SIZE=24000`, mode `lazyf`).
 
 The oracle does not. Four of the sample parts were run for 15 minutes each
-(before the lowest-K-type test was added, which only helps with "not
+(before the two quick tests were added, which only help with "not
 unitary" answers):
 
 | x | pairs | answers in 15 min | of them unitary |
@@ -463,6 +478,7 @@ V2's internal bookkeeping, which the fast program here does not use.
     ./run2.sh F4_s cover    # prints "block audit passed"
     ./compare_faces.py F4_s # faces from adjacency against atlas's face table
     ./run_shards.sh E7_s 20 # a large group in parts, 20 at a time
+    ./compare_v2_x.sh E7_s 523   # one KGB element against atlas V2
 
 `run.sh` takes any atlas real form expression. It writes the tables to
 `tables/` on first use and starts `/project/atlas` as the oracle.
@@ -488,7 +504,7 @@ V2's internal bookkeeping, which the fast program here does not use.
 | `compile2/fpp2CompileScript.sml` | in-logic compilation to `compile2/fpp2.S` |
 | `ffi/atlas_ffi2.c` | the foreign function of `fpp2`, with the answers kept on disk |
 | `gentables.sh`, `shards.py` | tables without faces; cutting them into parts |
-| `build2.sh`, `run2.sh`, `run_shards.sh`, `shard_worker.sh`, `status2.sh`, `compare_faces.py` | scripts for `fpp2` |
+| `build2.sh`, `run2.sh`, `run_shards.sh`, `shard_worker.sh`, `status2.sh`, `compare_faces.py`, `compare_v2_x.sh`, `v2x_list.sh` | scripts for `fpp2` |
 | `tables/`, `results/` | generated tables; outputs of the validation runs |
 
 ## What would come next
