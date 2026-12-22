@@ -312,11 +312,15 @@ the equality of the two outputs rests on neither assumption.
   all 7,255 parameters that had been found unitary when the Dirac test was
   added; and E7 parts run again with each version of the route gave the
   same output.
-- `ffi/atlas_ffi2.c` (288 lines). Besides the pipe it keeps the answers of the
+- `ffi/atlas_ffi2.c` (345 lines). Besides the pipe it keeps the answers of the
   unitarity test on disk, shared between the parts, so that a part that is
   run again, or another part asking the same question, does not ask atlas
   again. It stops the program if atlas fails to answer; a failure is never
-  read as "not unitary".
+  read as "not unitary". With `FPP_ATLAS_MAXRSS` set it replaces the atlas
+  process by a new one, between two questions, when the process has grown
+  beyond that size (at the split end of E7 an atlas process reached 9.8 GB
+  in three hours). Forcing a replacement every 50 questions gave the same
+  output on G2 and on an E7 part.
 - `shards.py` cuts the table into parts and checks the cut against the
   table; the results are merged by `sort -u`.
 
@@ -328,26 +332,31 @@ Split E7: 20,926 KGB elements, 2,025,524 pairs `(x, λ)`, 10,825 FPP vertices,
     ./run_shards.sh E7_s 20 400     # 5,064 parts of 400 pairs, 20 at a time
     ./status2.sh E7_s               # how far it is
 
+A part needs about 2 GB at most: 0.5 GB for the checker (`CML_HEAP_SIZE=256`)
+and up to 1.5 GB for its atlas process (`FPP_ATLAS_MAXRSS=1500`); both are
+set in `shard_worker.sh`.
+
 The run can be stopped and started again at any time; finished parts and
 all answers of the unitarity test are kept (`results/E7_s.lazy/`,
 `cache/E7_s/`). When the last part finishes the script writes
 `results/E7_s.lazy.out`.
 
-Status when this was written (2026-12-22, 21:40 UTC): the run was started at
-17:57 UTC on 20 workers; about 530 of the 5,064 parts are finished, with
-about 55,000 unitary parameters in them (counted per part, before merging). The
-parts are taken in a fixed random order. The oracle was made faster twice
-while the run was going (18:33 and 18:58 UTC, see below); six parts that
-were still running with the first version were stopped by hand and are
-redone at the end from the stored answers.
+Status when this was written (2026-12-22, 22:10 UTC): the run was started at
+17:57 UTC on 20 workers and has been on 56 workers since 22:05 UTC; about
+650 of the 5,064 parts are finished. The parts are taken in a fixed random
+order. The oracle was made faster twice while the run was going (18:33 and
+18:58 UTC, see below), and the memory limits above were added at 22:03 UTC.
+Parts that were running with an earlier version and would have gone on
+for hours (19 in all) were stopped by hand and started again; they pick up
+the answers already stored.
 
 The work is very uneven over the KGB list. A part of 400 pairs takes under
 a minute at the compact end, about 5 minutes around x = 14,000, and from
 half an hour to several hours for the last 3,000 KGB elements (the most
 split Cartans), which hold an eighth of the parts and about 60% of the
-remaining work. From the parts finished and running so far the rest of
-the run is at least 740 worker-hours, that is about two more days on 20
-workers. There is no E7 result yet: `results/E7_s.lazy.out` does not exist
+remaining work. From the parts finished and running at 21:40 UTC the rest
+of the run was at least 740 worker-hours; on 56 workers that is 13 hours
+or more. There is no E7 result yet: `results/E7_s.lazy.out` does not exist
 until the last part is done.
 
 The cost is the oracle. With plain `is_unitary`, single tests of
