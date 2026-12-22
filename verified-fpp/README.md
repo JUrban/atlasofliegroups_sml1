@@ -340,10 +340,11 @@ are taken in a fixed random order, so the finished ones are a sample of the
 whole range of KGB elements. The oracle was made faster twice while the
 run was going (18:33 and 18:58 UTC, see below); six parts that were still
 running with the first version were stopped by hand and are redone at the
-end from the stored answers. At the rate since then, about 6 parts a
-minute, the run ends in the morning of 2026-12-23 (UTC). There is no E7
-result yet: `results/E7_s.lazy.out` does not exist until the last part is
-done.
+end from the stored answers. Parts at the compact end of the KGB list now
+take about a minute, parts at the split end five minutes and more, and the
+slowest are not yet well sampled; the estimate for the rest of the run is
+15 to 25 hours. There is no E7 result yet: `results/E7_s.lazy.out` does
+not exist until the last part is done.
 
 The cost is the oracle. With plain `is_unitary`, single tests of
 non-unitary parameters at the more split Cartans take from ten seconds to
