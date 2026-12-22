@@ -333,18 +333,22 @@ all answers of the unitarity test are kept (`results/E7_s.lazy/`,
 `cache/E7_s/`). When the last part finishes the script writes
 `results/E7_s.lazy.out`.
 
-Status when this was written (2026-12-22, 19:08 UTC): the run was started at
-17:57 UTC on 20 workers; 122 of the 5,064 parts are finished, with 17,494
-unitary parameters in them (counted per part, before merging). The parts
-are taken in a fixed random order, so the finished ones are a sample of the
-whole range of KGB elements. The oracle was made faster twice while the
-run was going (18:33 and 18:58 UTC, see below); six parts that were still
-running with the first version were stopped by hand and are redone at the
-end from the stored answers. Parts at the compact end of the KGB list now
-take about a minute, parts at the split end five minutes and more, and the
-slowest are not yet well sampled; the estimate for the rest of the run is
-15 to 25 hours. There is no E7 result yet: `results/E7_s.lazy.out` does
-not exist until the last part is done.
+Status when this was written (2026-12-22, 21:40 UTC): the run was started at
+17:57 UTC on 20 workers; about 530 of the 5,064 parts are finished, with
+about 55,000 unitary parameters in them (counted per part, before merging). The
+parts are taken in a fixed random order. The oracle was made faster twice
+while the run was going (18:33 and 18:58 UTC, see below); six parts that
+were still running with the first version were stopped by hand and are
+redone at the end from the stored answers.
+
+The work is very uneven over the KGB list. A part of 400 pairs takes under
+a minute at the compact end, about 5 minutes around x = 14,000, and from
+half an hour to several hours for the last 3,000 KGB elements (the most
+split Cartans), which hold an eighth of the parts and about 60% of the
+remaining work. From the parts finished and running so far the rest of
+the run is at least 740 worker-hours, that is about two more days on 20
+workers. There is no E7 result yet: `results/E7_s.lazy.out` does not exist
+until the last part is done.
 
 The cost is the oracle. With plain `is_unitary`, single tests of
 non-unitary parameters at the more split Cartans take from ten seconds to
@@ -371,13 +375,14 @@ the single KGB element X, and the checker on the same element:
 | 9937 | 29 | 29 | identical | identical |
 | 13500 | 19 | 9 | none | 13 only in the checker's list, 3 only in V2's |
 | 16087 | 13 | 13 | none | 1 only in the checker's list, 1 only in V2's |
+| 19250 | 45 | 34 | none | 15 only in the checker's list, 4 only in V2's |
 
 The two programs agree on the parameters that live on x itself. They credit
 the others (a parameter of x that is not final is listed in its final form,
-which lives on a smaller Cartan) to different elements: V2 passes over some
-pairs `(x, λ)` altogether. Every one of the 105 parameters listed only by
+which lives on a more compact Cartan) to different elements: V2 passes over some
+pairs `(x, λ)` altogether. Every one of the 120 parameters listed only by
 the checker is in V2's list for the element it lives on, and every one of
-the 8 listed only by V2 is in the checker's list for the element it lives
+the 12 listed only by V2 is in the checker's list for the element it lives
 on; the script checks this. On F4 the per-element lists are identical
 (x = 0, 57, 113, 170, 228). This is a check of samples, not of the whole
 of E7.
@@ -386,9 +391,25 @@ For the whole group, `./v2_chunks.sh E7_s 20 50` runs V2 from scratch on
 all KGB elements, 50 consecutive elements per atlas process, and merges the
 lists into `results/E7_s.v2.out`, to be compared with
 `results/E7_s.lazy.out`. On F4 (10 chunks of 25 elements) this gives the
-same 1864 parameters as the checker. On E7 V2 took 15 to 57 s per element
-at the six sampled ones, which makes about 200 CPU-hours; it has not been
-run yet.
+same 1864 parameters as the checker. On E7 V2 took 15 to 99 s per element
+at the seven sampled ones, which makes 200 to 300 CPU-hours; it has not
+been run yet.
+
+**Why the checker is slower than V2 at the split end.** At x = 19250 V2
+needs 99 s and the checker 27 minutes; at the last element, x = 20925, the
+checker alone did not finish in two hours. Call by call, in a part at
+x = 19400: 8,091 questions about unitarity, of which 6,561 are answered in
+under 0.05 s (mostly by the two quick tests), 32 are "unitary", and 1,498
+are "not unitary" at 1.5 s each on average; in a sample of these the form
+first becomes indefinite 5 to 8 levels above the lowest K-type. 44% of the
+questions are about parameters that are not final at x and live on another
+KGB element. V2 asks far fewer questions there (118 unitarity tests at
+x = 19250, in 31 of the 152 pairs): it rules out parameters by its
+bottom-layer argument (56 there), and it does not test all the parameters
+the checker does (the checker lists 15 unitary ones at this x that V2
+lists from their own elements). The bottom-layer argument is the part of
+V2 this development is meant to check from the outside, so it is not used
+in the oracle.
 
 ### E8
 
