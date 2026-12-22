@@ -1,0 +1,153 @@
+{ fpp_oracle.at
+
+  The atlas side of the verified FPP unitary-dual check.  Load it after
+  all.at and after the real form has been chosen, e.g.
+
+      set G = F4_s
+      <fpp_oracle.at
+
+  It provides
+
+    fpp_tables()        prints the group tables read by the checker
+    fpp_nrm(x,lam,b)    canonical text of first_param(finalize(parameter(x,lam,b)))
+    fpp_uni(x,lam,nu)   is_unitary of that parameter
+
+  Nothing here is verified; these few lines, together with atlas itself,
+  are what the checker trusts. }
+
+set fpp_join ([int] v) = string:
+  let s = "" in for a in v do s := s ## " " ## to_string(a) od; s
+
+{ The canonical text of a parameter: "x,lambda,nu", which is also the
+  argument list accepted by fpp_uni. }
+set fpp_text (Param q) = string:
+  to_string(#x(q)) ## "," ## to_string(lambda(q)) ## "," ## to_string(nu(q))
+
+set fpp_nrm (int x, ratvec lam, ratvec b) = string:
+  let f = finalize(parameter(KGB(G,x),lam,b)) in
+  if #f = 0 then "ZERO" else fpp_text(first_param(f)) fi
+
+{ Is the parameter unitary?  The answer is that of is_unitary; only the way
+  to it is chosen for speed.
+
+  If the Hermitian form is indefinite on the lowest K-types the answer is
+  false.  These depend on x and lambda only (is_pos_on_LKTs looks at
+  nu = 0), and atlas V2 discards the whole pair (x,lambda) by this same
+  test (test_no_unitary in FPP_globalDirac.at).  It takes about a
+  millisecond.
+
+  Otherwise is_unitary is given fpp_quick milliseconds, which is enough for
+  most parameters.  If it does not finish, the Hermitian form is computed
+  only on the K-types up to a small height above the lowest one, where an
+  indefinite form usually shows already (is_unitary_to_ht answers false
+  only if the form is indefinite there), and in full only if it is definite
+  there.  After three first attempts in a row that did not finish, the next
+  fpp_pause calls go without one. }
+set fpp_quick = int: 1000
+set fpp_pause = int: 30
+set fpp_late = int: 0
+set fpp_skip = int: 0
+
+set fpp_by_height (Param p) = bool:
+  let h = height(p) in
+  is_unitary_to_ht(p,h+1) and is_unitary_to_ht(p,h+8) and is_unitary(p)
+
+set fpp_uni (int x, ratvec lam, ratvec nu) = bool:
+  let p = parameter(KGB(G,x),lam,nu) in
+  if not is_pos_on_LKTs(p) then false
+  elif fpp_skip > 0 then fpp_skip -:= 1; fpp_by_height(p)
+  else
+    let r = is_unitary(p,fpp_quick) in
+    if r = 0
+    then fpp_late +:= 1;
+      if fpp_late >= 3 then fpp_skip := fpp_pause; fpp_late := 2 fi;
+      fpp_by_height(p)
+    else fpp_late := 0; r = 1
+    fi
+  fi
+
+{ The same without the shortcut. }
+set fpp_uni_plain (int x, ratvec lam, ratvec nu) = bool:
+  is_unitary(parameter(KGB(G,x),lam,nu))
+
+{ Tables.  All vectors are printed as integer vectors, scaled by the common
+  denominator D of the vertices and the lambdas.
+
+    D d                 the common denominator
+    R r                 the rank
+    V v1 .. vr          a vertex of the fundamental parallelepiped (times D)
+    F i1 .. ik          a face, as indices into the list of V lines
+    X x t11 t12 .. trr  KGB element x and its involution theta_x, row by row
+    L l1 .. lr          a lambda of the last X line (times D)
+    C n                 number of faces whose barycentre is not the average
+                        of its vertices (must be 0)
+
+  The faces are exactly the facets whose barycentres are
+  FPP_barycenters(G,-1).##, in that order (increasing dimension). }
+set fpp_tables () = void:
+  let r = rank(G)
+  then Bd = [[ratvec]]: FPP_barycenters(G,-1)
+  then B = [ratvec]: Bd.##
+  then V = [ratvec]: Bd[0]   { the vertices are the 0-dimensional facets }
+  then lookup = (ratvec->int): index_in(V)
+  then faces = [[ratvec]]: for b in B do face_verts(G,b) od
+  then D = int: 1
+  in
+  for v in V do let (,d) = %v in D := lcm([D,d]) od;
+  for x in KGB(G) do for lam in FPP_lambdas(x) do let (,d) = %lam in D := lcm([D,d]) od od;
+  prints("D ", D);
+  prints("R ", r);
+  for v in V do prints("V", fpp_join(ratvec_as_vec(v*D))) od;
+  let bad = int: 0 in
+  for f@j in faces
+  do if sum(r,f)/#f != B[j] then bad +:= 1 fi;
+     for v in f do if lookup(v) < 0 then bad +:= 1 fi od;
+     prints("F", fpp_join(for v in f do lookup(v) od))
+  od;
+  for x in KGB(G)
+  do let M = involution(x) in
+     prints("X ", #x, fpp_join(for i:r do for j:r do M[i,j] od od.##));
+     for lam in FPP_lambdas(x) do prints("L", fpp_join(ratvec_as_vec(lam*D))) od
+  od;
+  prints("C ", bad)
+
+{ Tables without the faces, for the lazy checker (fpp2).  The faces are not
+  listed: the checker takes them to be the sets of vertices no two of which
+  are separated by a hyperplane <.,alpha^vee> = k (alpha^vee a positive
+  coroot, k an integer).
+
+    D d                 the common denominator
+    R r                 the rank
+    A a1 .. ar          a positive coroot
+    V v1 .. vr          a vertex of the fundamental parallelepiped (times D)
+    X x t11 t12 .. trr  KGB element x and its involution theta_x, row by row
+    L l1 .. lr          a lambda of the last X line (times D)
+    E n                 end of a part; n is the number of lambdas of that
+                        part that are not integral after scaling (must be 0)
+
+  fpp_head() prints the D, R, A and V lines, fpp_kgb(lo,hi) the X and L
+  lines of the KGB elements lo <= x < hi, so that a large table can be
+  written in parts by several atlas processes.  Equal rank groups only:
+  FPP_vertices(G) is used as it stands. }
+set fpp_den () = int:
+  let D = int: 2 in for v in FPP_vertices(G) do let (,d) = %v in D := lcm([D,d]) od; D
+
+set fpp_head () = void:
+  let D = fpp_den() in
+  prints("D ", D);
+  prints("R ", rank(G));
+  for a in poscoroots(G) do prints("A", fpp_join(a)) od;
+  for v in FPP_vertices(G) do prints("V", fpp_join(ratvec_as_vec(v*D))) od;
+  prints("E 0")
+
+set fpp_kgb (int lo, int hi) = void:
+  let D = fpp_den(), r = rank(G), bad = int: 0 in
+  for i: min(hi,#KGB(G)) - lo from lo
+  do let x = KGB(G,i) then M = involution(x) in
+     prints("X ", i, fpp_join(for a:r do for b:r do M[a,b] od od.##));
+     for lam in FPP_lambdas(x)
+     do let (,d) = %lam in if D % d != 0 then bad +:= 1 fi;
+        prints("L", fpp_join(ratvec_as_vec(lam*D)))
+     od
+  od;
+  prints("E ", bad)

@@ -1,0 +1,7 @@
+INCLUDES = $(CAKEMLDIR)/misc $(CAKEMLDIR)/basis $(CAKEMLDIR)/basis/pure \
+           $(CAKEMLDIR)/translator $(CAKEMLDIR)/semantics \
+           $(CAKEMLDIR)/characteristic
+
+ifdef POLY
+HOLHEAP = $(CAKEMLDIR)/basis/basis-heap
+endif

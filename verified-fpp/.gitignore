@@ -1,0 +1,16 @@
+.hol/
+compile/.hol/
+compile/fpp.S
+bin/
+gen/
+compile2/.hol/
+compile2/fpp2.S
+cache/
+shards/
+results/*/
+tables/E7_s.t2
+tables/E8*.t2
+atlas/*.new
+__pycache__/
+!atlas/
+!results/*.out

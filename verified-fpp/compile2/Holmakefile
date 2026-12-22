@@ -1,0 +1,7 @@
+INCLUDES = $(CAKEMLDIR)/misc $(CAKEMLDIR)/basis $(CAKEMLDIR)/compiler \
+           $(CAKEMLDIR)/cv_translator ..
+CLINE_OPTIONS = -j1
+
+ifdef POLY
+HOLHEAP = $(CAKEMLDIR)/cv_translator/cake_compile_heap
+endif

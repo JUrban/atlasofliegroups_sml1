@@ -1,0 +1,21 @@
+{ v2_reference.at
+
+  Runs the real atlas V2 routine FPP_unitary_hash_bottom_layer from scratch
+  on G (no precomputed points file) and prints its parameters in the same
+  text form as the checker, for comparison.  Load after fpp_oracle.at. }
+
+revert_flag:=false
+every_KGB_flag:=true
+unip_flag:=false
+every_lambda_flag:=true
+old_proj_flag:=true
+write_x_flag:=true
+Dirac_flag:=true
+every_lambda_deets_flag:=false
+face_verbose:=false
+fund_face_verbose:=false
+one_level_revert_flag:=true
+final_verbose:=false
+FPP_unitary_hash_bottom_layer(G)
+for p in big_unitary_hash.uhash(G).list() do prints("P ", fpp_text(p)) od
+prints("V2COUNT ", #big_unitary_hash.uhash(G).list())
