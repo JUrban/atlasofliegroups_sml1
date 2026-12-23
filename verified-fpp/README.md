@@ -341,23 +341,45 @@ all answers of the unitarity test are kept (`results/E7_s.lazy/`,
 `cache/E7_s/`). When the last part finishes the script writes
 `results/E7_s.lazy.out`.
 
-Status when this was written (2026-12-22, 22:10 UTC): the run was started at
-17:57 UTC on 20 workers and has been on 56 workers since 22:05 UTC; about
-650 of the 5,064 parts are finished. The parts are taken in a fixed random
-order. The oracle was made faster twice while the run was going (18:33 and
-18:58 UTC, see below), and the memory limits above were added at 22:03 UTC.
-Parts that were running with an earlier version and would have gone on
-for hours (19 in all) were stopped by hand and started again; they pick up
-the answers already stored.
+Status when this was written (2026-12-23, 01:00 UTC): the run was started
+on 2026-12-22 at 17:57 UTC on 20 workers and has been on 56 workers since
+22:05 UTC; 1,846 of the 5,064 parts are finished and 3.2 million answers of
+the unitarity test are stored. The parts are taken in a fixed random order;
+since 00:50 UTC a second runner also takes the last parts in descending
+order, because they are the longest (a lock in `shard_worker.sh` keeps two
+runners off the same part). The oracle was made faster twice while the run
+was going (18:33 and 18:58 UTC on the 22nd, see below), and the memory
+limits above were added at 22:03 UTC. Parts that were running with an
+earlier version and would have gone on for hours (19 in all) were stopped
+by hand and started again; they pick up the answers already stored.
 
-The work is very uneven over the KGB list. A part of 400 pairs takes under
-a minute at the compact end, about 5 minutes around x = 14,000, and from
-half an hour to several hours for the last 3,000 KGB elements (the most
-split Cartans), which hold an eighth of the parts and about 60% of the
-remaining work. From the parts finished and running at 21:40 UTC the rest
-of the run was at least 740 worker-hours; on 56 workers that is 13 hours
-or more. There is no E7 result yet: `results/E7_s.lazy.out` does not exist
-until the last part is done.
+The work is very uneven over the KGB list. Parts finished by 00:40 UTC:
+
+| parts | KGB elements | finished | mean time of the finished ones |
+|---|---|---|---|
+| 0 to 1999 | 0 to 8440 | 772 of 2000 | 1 min |
+| 2000 to 2999 | 8440 to 12331 | 280 of 1000 | 3 min |
+| 3000 to 3999 | 12331 to 16213 | 440 of 1000 | 6 min |
+| 4000 to 4499 | 16213 to 18229 | 207 of 500 | 11 min |
+| 4500 to 4799 | 18229 to 19562 | 45 of 300 | 30 min |
+| 4800 to 4999 | 19562 to 20528 | 21 of 200 | 1 h |
+| 5000 to 5063 | 20528 to 20925 | 1 of 64 | 1 h 20 min (the one finished) |
+
+In the last two rows the finished parts are the quick ones. The eleven
+parts of the last row that were running had been going for two and a half
+hours and were, by the KGB elements of the questions they were asking,
+between a seventh and a half of the way through. Single questions there
+run for an hour or two (the longest finished one took 65 minutes, three
+were still open after 40 to 110 minutes), with the atlas process at 7 to
+8 GB while it works on one; the memory limit cannot act inside a question.
+So memory, not the number of cores, bounds how many of these parts can run
+at once.
+
+A rough estimate from these numbers is 1,500 worker-hours for the rest of
+the run, about 550 of them in the last 64 parts: a day and a half or more
+on this machine, and the last ten parts (x above 20,850) have not been
+sampled at all. There is no E7 result yet: `results/E7_s.lazy.out` does not
+exist until the last part is done.
 
 The cost is the oracle. With plain `is_unitary`, single tests of
 non-unitary parameters at the more split Cartans take from ten seconds to
@@ -401,12 +423,14 @@ all KGB elements, 50 consecutive elements per atlas process, and merges the
 lists into `results/E7_s.v2.out`, to be compared with
 `results/E7_s.lazy.out`. On F4 (10 chunks of 25 elements) this gives the
 same 1864 parameters as the checker. On E7 V2 took 15 to 99 s per element
-at the seven sampled ones, which makes 200 to 300 CPU-hours; it has not
-been run yet.
+at the seven sampled ones, which would make 200 to 300 CPU-hours; it has
+not been run yet. The split end will cost more than that: run on the last
+element alone (x = 20925, 128 λ), starting with empty tables, V2 did not
+finish the first λ in three hours.
 
 **Why the checker is slower than V2 at the split end.** At x = 19250 V2
 needs 99 s and the checker 27 minutes; at the last element, x = 20925, the
-checker alone did not finish in two hours. Call by call, in a part at
+checker alone did not finish in two hours (nor did V2 in three). Call by call, in a part at
 x = 19400: 8,091 questions about unitarity, of which 6,561 are answered in
 under 0.05 s (mostly by the two quick tests), 32 are "unitary", and 1,498
 are "not unitary" at 1.5 s each on average; in a sample of these the form
