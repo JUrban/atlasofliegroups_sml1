@@ -45,6 +45,17 @@
   than this.  (After a large computation an atlas process answers later
   queries many times more slowly than a new process does.)
 
+  FPP_ATLAS_SPLIT=1  two atlas processes are used.  Before an fpp_uni
+  query the first process is asked the same query with fpp_big in place of
+  fpp_uni (is the infinitesimal character integral?); if the answer is
+  "true" the query goes to the second process, otherwise, like all other
+  queries, to the first.  (The Hermitian form at an integral infinitesimal
+  character makes atlas build its largest blocks, and it is these that
+  slow down the other queries; the queries that need them are best
+  answered by one process that keeps them.)  FPP_ATLAS_MAXSEC then applies
+  to the first process only.  Which process answers has no part in the
+  answer.
+
   This file is trusted, not verified.  The verified program treats what it
   returns as the value of a pure function of the query.
 */
@@ -57,12 +68,18 @@
 #include <signal.h>
 #include <dirent.h>
 #include <time.h>
+#include <fcntl.h>
 #include <sys/types.h>
 #include <sys/stat.h>
 #include <sys/wait.h>
 
+/* The atlas process in use, and the other one when there are two. */
 static FILE *to_atlas = NULL, *from_atlas = NULL;
 static pid_t atlas_pid = 0;
+static unsigned long n_sent = 0;            /* queries sent to this one */
+static struct { FILE *to, *from; pid_t pid; unsigned long sent; } other =
+  { NULL, NULL, 0, 0 };
+static int cur = 0;                         /* 0: first, 1: second */
 static unsigned long n_calls = 0, n_hits = 0, n_atlas = 0, n_restarts = 0;
 static double t_atlas = 0.0;
 
@@ -85,7 +102,10 @@ static void start_atlas(void) {
   int in[2], out[2];
   pid_t pid;
   if (cmd == NULL) die("FPP_ATLAS_CMD is not set", NULL);
-  if (pipe(in) != 0 || pipe(out) != 0) die("cannot create pipes", NULL);
+  /* close-on-exec: an atlas process must not hold the pipes of the other
+     one, or that one would never see the end of its input */
+  if (pipe2(in, O_CLOEXEC) != 0 || pipe2(out, O_CLOEXEC) != 0)
+    die("cannot create pipes", NULL);
   pid = fork();
   if (pid < 0) die("cannot fork", NULL);
   if (pid == 0) {
@@ -144,18 +164,33 @@ static void stop_atlas(void) {
   n_restarts++;
 }
 
-/* Sends the query and the marker; returns the answer (malloc'ed). */
-static char *ask_atlas(const unsigned char *c, long clen) {
+/* Makes process k (0 or 1) the one in use. */
+static void use_atlas(int k) {
+  if (k != cur) {
+    FILE *t = to_atlas, *f = from_atlas;
+    pid_t p = atlas_pid;
+    unsigned long n = n_sent;
+    to_atlas = other.to; from_atlas = other.from;
+    atlas_pid = other.pid; n_sent = other.sent;
+    other.to = t; other.from = f; other.pid = p; other.sent = n;
+    cur = k;
+  }
+}
+
+/* Sends the query and the marker to the process in use; returns the
+   answer (malloc'ed). */
+static char *exchange(const unsigned char *c, long clen) {
   static char *line = NULL;
   static size_t cap = 0;
   char *reply = NULL;
   ssize_t n;
-  if (to_atlas != NULL && n_atlas % 50 == 0) {
+  if (to_atlas != NULL && n_sent % 50 == 0) {
     const char *lim = getenv("FPP_ATLAS_MAXRSS");
     if (lim != NULL && atof(lim) > 0 && (double)atlas_rss() > 1024.0 * atof(lim))
       stop_atlas();
   }
   if (to_atlas == NULL) start_atlas();
+  n_sent++;
   if (fwrite(c, 1, (size_t)clen, to_atlas) != (size_t)clen ||
       fputs("\nprints(\"@@\")\n", to_atlas) == EOF || fflush(to_atlas) != 0)
     die("cannot write to atlas", NULL);
@@ -174,6 +209,38 @@ static char *ask_atlas(const unsigned char *c, long clen) {
     die("no answer from atlas to", q);
   }
   return reply;
+}
+
+/* The process for a query.  With FPP_ATLAS_SPLIT set, the first process is
+   asked the same query with fpp_big in place of fpp_uni, and the query
+   goes to the second process if the answer is "true".  This choice has no
+   part in the answer to the query. */
+static int atlas_for(const unsigned char *c, long clen) {
+  const char *split = getenv("FPP_ATLAS_SPLIT");
+  const unsigned char *u;
+  unsigned char *q;
+  char *r;
+  int big;
+  if (split == NULL || atoi(split) <= 0) return 0;
+  u = memmem(c, (size_t)clen, "fpp_uni(", 8);
+  if (u == NULL) return 0;
+  q = malloc((size_t)clen);
+  if (q == NULL) die("out of memory", NULL);
+  memcpy(q, c, (size_t)clen);
+  memcpy(q + (u - c), "fpp_big(", 8);
+  use_atlas(0);
+  r = exchange(q, clen);
+  big = strcmp(r, "true") == 0;
+  if (!big && strcmp(r, "false") != 0) die("fpp_big: neither true nor false", r);
+  free(r);
+  free(q);
+  return big;
+}
+
+/* Answers the query (malloc'ed). */
+static char *ask_atlas(const unsigned char *c, long clen) {
+  use_atlas(atlas_for(c, clen));
+  return exchange(c, clen);
 }
 
 /* ----- answers kept on disk --------------------------------------------- */
@@ -369,7 +436,8 @@ void ffiatlas(unsigned char *c, long clen, unsigned char *a, long alen) {
       fprintf(stderr, "slow %.1f %.*s -> %s\n", dt, (int)clen, c, fresh);
     {
       const char *lim = getenv("FPP_ATLAS_MAXSEC");
-      if (lim != NULL && atof(lim) > 0 && dt > atof(lim)) stop_atlas();
+      if (lim != NULL && atof(lim) > 0 && dt > atof(lim) && cur == 0)
+        stop_atlas();
     }
     reply = fresh;
     if (cached) {
@@ -396,4 +464,5 @@ __attribute__((destructor)) static void report(void) {
   if (n_restarts > 0)
     fprintf(stderr, "ffiatlas: atlas was restarted %lu times\n", n_restarts);
   if (to_atlas != NULL) { fputs("quit\n", to_atlas); fflush(to_atlas); }
+  if (other.to != NULL) { fputs("quit\n", other.to); fflush(other.to); }
 }

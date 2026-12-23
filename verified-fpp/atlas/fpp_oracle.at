@@ -116,6 +116,13 @@ set fpp_uni (int x, ratvec lam, ratvec nu) = bool:
     fi
   fi
 
+{ Is the infinitesimal character of the parameter integral?  The checker's
+  pipe asks this to choose the atlas process that answers fpp_uni (see
+  ffi/atlas_ffi2.c); it has no part in the answer. }
+set fpp_big (int x, ratvec lam, ratvec nu) = bool:
+  let p = parameter(KGB(G,x),lam,nu) in
+  nr_of_posroots(integrality_datum(p)) = nr_of_posroots(G)
+
 { The same without the shortcut. }
 set fpp_uni_plain (int x, ratvec lam, ratvec nu) = bool:
   is_unitary(parameter(KGB(G,x),lam,nu))
