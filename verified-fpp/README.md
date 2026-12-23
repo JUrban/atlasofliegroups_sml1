@@ -301,8 +301,8 @@ the equality of the two outputs rests on neither assumption.
   and when the Dirac inequality fails on a lowest K-type (`DiracTest`, a few
   hundredths of a second; V2 uses it as well). Otherwise it gives the
   built-in test one second, and if that does not finish it tries
-  `is_unitary_to_ht` at a series of heights (1, 8, 12, 16, 24, 32, 40, 48,
-  64, 96 and 128 levels above the lowest K-type; it answers false only
+  `is_unitary_to_ht` at a series of heights (1, 8, 12, 16, 24 and then
+  every 8 up to 128 levels above the lowest K-type; it answers false only
   when the form is already indefinite there) before the full test. The
   one-second attempt and the tests at heights 1 and 8 are optional: one
   that has not decided three times in a row is left out of the next 30
@@ -391,7 +391,7 @@ matched there for every λ, and for 64 of its 128 λ all 10,825 vertices but
 a handful pass both quick tests, so that up to 696,941 questions on this
 one element need the Hermitian form (counted with atlas). On the twelve
 elements before it the pattern is the same, but only the matched vertices,
-600 to 2,200 a pair, are asked. Nine things were changed on the 23rd
+600 to 2,200 a pair, are asked. Ten things were changed on the 23rd
 because of this:
 
 - **Heights** (01:15, 02:35 and 04:07 UTC): the oracle's tests at heights
@@ -442,6 +442,11 @@ because of this:
   take very long (now true in 17 s). G2 and F4 are identical, and so are
   two E7 parts run again without stored answers (one in 123 s where it
   had taken 553 s).
+- **Heights 8 apart** (10:57 UTC): the expected cost of a height is
+  measured for a step of 8, but after 48 the heights went on to 64, 96
+  and 128. A unitary parameter at x = 20,925 that the full test settles
+  in 12 minutes kept a worker for over two hours in the test at height
+  64. The heights are now 8 apart all the way. G2 and F4 are identical.
 - **Old workers restarted** (06:08 UTC): a worker keeps the oracle and the
   atlas process it started with, so 16 workers started before these
   changes had been on single pieces for 1.5 to 4.5 hours. Started again,

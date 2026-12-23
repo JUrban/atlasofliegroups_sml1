@@ -53,8 +53,9 @@ set fpp_nrm (int x, ratvec lam, ratvec b) = string:
   is_unitary is tried once more, limited to fpp_mid milliseconds.  From
   then on the heights and is_unitary take turns, because either can cost
   far more than the other: a height is tried when its expected cost
-  (fpp_growth times that of the height before) is at most twice the time
-  that the ladder has taken so far, or less than fpp_cheap; otherwise
+  (fpp_growth times that of the height before; the heights are 8 apart
+  from 24 on, as this factor is measured for a step of 8) is at most twice
+  the time that the ladder has taken so far, or less than fpp_cheap; otherwise
   is_unitary is given as much time again as the ladder has taken (it keeps
   what it has computed).  A height expected to cost more than fpp_dear
   milliseconds is not tried, and the full test follows.
@@ -69,7 +70,7 @@ set fpp_pause = int: 30
 set fpp_miss = [int]: [0,0,0]   { stages: time-limited test, height +1, height +8 }
 set fpp_skip = [int]: [0,0,0]
 
-set fpp_levels = [int]: [12,16,24,32,40,48,64,96,128]
+set fpp_levels = [int]: [12,16,24,32,40,48,56,64,72,80,88,96,104,112,120,128]
 set fpp_cheap = int: 20000
 set fpp_mid = int: 5000
 set fpp_growth = int: 8
