@@ -377,12 +377,11 @@ all answers of the unitarity test are kept (`results/E7_s.lazy/`,
 `cache/E7_s/`). When the last part finishes the script writes
 `results/E7_s.lazy.out`.
 
-Status when this was written (2026-12-23, 06:45 UTC): the run was started
-on 2026-12-22 at 17:57 UTC and has been on 56 workers since 22:05 UTC.
-2,508 of the 4,830 parts of 400 pairs and 1,267 of the 5,933 smaller pieces
-(see below) are finished, with 5.3 million answers of the unitarity test
-stored. There is no E7 result yet: `results/E7_s.lazy.out` does not exist
-until the last part is done.
+Status when this was written (2026-12-23, 08:45 UTC): the run was started
+on 2026-12-22 at 17:57 UTC and has been on 56 to 58 workers since 22:05
+UTC. 7,323 of its 10,862 parts and pieces (see below) are finished, with
+8.0 million answers of the unitarity test stored. There is no E7 result
+yet: `results/E7_s.lazy.out` does not exist until the last part is done.
 
 The work is very uneven over the KGB list. A part of 400 pairs takes a
 minute at the compact end, a few minutes up to x = 16,000, ten to thirty
@@ -392,7 +391,7 @@ matched there for every λ, and for 64 of its 128 λ all 10,825 vertices but
 a handful pass both quick tests, so that up to 696,941 questions on this
 one element need the Hermitian form (counted with atlas). On the twelve
 elements before it the pattern is the same, but only the matched vertices,
-600 to 2,200 a pair, are asked. Seven things were changed on the 23rd
+600 to 2,200 a pair, are asked. Nine things were changed on the 23rd
 because of this:
 
 - **Heights** (01:15, 02:35 and 04:07 UTC): the oracle's tests at heights
@@ -456,10 +455,28 @@ because of this:
   Workers on the old parts were stopped; the pieces start from the answers
   already stored.
 
-How long the rest takes is not known. At the rates of the last
-measurements the split Cartan alone is one to two hundred worker-hours;
-the elements just before it have not been measured with the new rules. A
-day on this machine is the best guess.
+- **Single pairs at the split Cartan** (08:12 UTC): the pieces of ten
+  pairs that were still running at x = 20,925 were cut into single pairs
+  in the same way, so that the 36 pairs waiting behind others ran at the
+  same time; 106 of the 110 single pairs were finished half an hour later.
+- **More than one run on the hardest pair** (08:08 UTC): at x = 20,925 and
+  λ = ρ the parameters are the spherical ones, many are unitary, and
+  `is_unitary` takes from a minute to more than half an hour on the
+  integral vertices. Two questions never depend on each other, and a run
+  of the checker takes an answer from `cache/E7_s` as soon as another run
+  has stored it (it looks there again before every question it would
+  send to atlas). So further runs of the same binary were started on this
+  one pair with the vertex table in other orders, or with a part of the
+  vertices, each beginning at a different open question. Their outputs
+  are not used: they only fill `cache/E7_s`, from which the run of the
+  piece itself takes the answers. An answer stored this way came from
+  atlas for the same question, through the same pipe, as every other
+  stored answer.
+
+How long the rest takes is not known exactly. The parts and pieces that
+are left add up to about 200 worker-hours at the rates of the last hour,
+three to four hours on this machine, if the pair of λ = ρ at x = 20,925
+does not take longer than that.
 
 The cost is the oracle. With plain `is_unitary`, single tests of
 non-unitary parameters at the more split Cartans take from ten seconds to
