@@ -41,6 +41,10 @@
   limit the process is stopped and a new one is started for the next query.
   Nothing but atlas's own tables is lost.
 
+  FPP_ATLAS_MAXSEC=seconds  the same after every query that took longer
+  than this.  (After a large computation an atlas process answers later
+  queries many times more slowly than a new process does.)
+
   This file is trusted, not verified.  The verified program treats what it
   returns as the value of a pure function of the query.
 */
@@ -363,6 +367,10 @@ void ffiatlas(unsigned char *c, long clen, unsigned char *a, long alen) {
     t_atlas += dt; n_atlas++;
     if (slow != NULL && dt > atof(slow))
       fprintf(stderr, "slow %.1f %.*s -> %s\n", dt, (int)clen, c, fresh);
+    {
+      const char *lim = getenv("FPP_ATLAS_MAXSEC");
+      if (lim != NULL && atof(lim) > 0 && dt > atof(lim)) stop_atlas();
+    }
     reply = fresh;
     if (cached) {
       put((const char *)c, (size_t)clen, fresh, strlen(fresh));

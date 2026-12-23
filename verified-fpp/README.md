@@ -321,7 +321,7 @@ the equality of the two outputs rests on neither assumption.
   found unitary before levels 12 and 16 were added (180 of them at
   x ≥ 16,000) are definite at both levels; and E7 parts run again with each
   version of the route gave the same output.
-- `ffi/atlas_ffi2.c` (391 lines). Besides the pipe it keeps the answers of the
+- `ffi/atlas_ffi2.c` (399 lines). Besides the pipe it keeps the answers of the
   unitarity test on disk, shared between the parts, so that a part that is
   run again, or another part asking the same question, does not ask atlas
   again. In memory it keeps 16 bytes per answer (a 127-bit hash of the
@@ -333,7 +333,14 @@ the equality of the two outputs rests on neither assumption.
   new one, between two questions, when the process has grown beyond that
   size (at the split end of E7 an atlas process reached 9.8 GB in three
   hours). Forcing a replacement every 50 questions gave the same output on
-  G2, on F4 (659 replacements) and on an E7 part.
+  G2, on F4 (659 replacements) and on an E7 part. With `FPP_ATLAS_MAXSEC`
+  set it also replaces the process after an answer that took longer than
+  that many seconds (8 in `shard_worker.sh`). The reason is a property of
+  atlas: after certain large computations a process answers later
+  questions many times more slowly than a new process does (see *E7*
+  below). The same output came from an E7 part with and without it (8
+  replacements), and from two F4 parts with a limit of 0.3 seconds (428
+  and 728 replacements).
 - `shards.py` cuts the table into parts and checks the cut against the
   table (also after `resplit`, which cuts one part into smaller ones); the
   results are merged by `sort -u`.
@@ -355,33 +362,45 @@ all answers of the unitarity test are kept (`results/E7_s.lazy/`,
 `cache/E7_s/`). When the last part finishes the script writes
 `results/E7_s.lazy.out`.
 
-Status when this was written (2026-12-23, 02:45 UTC): the run was started
+Status when this was written (2026-12-23, 05:25 UTC): the run was started
 on 2026-12-22 at 17:57 UTC and has been on 56 workers since 22:05 UTC.
-2,083 of the original 5,064 parts are finished, with 4.0 million answers of
-the unitarity test stored. There is no E7 result yet:
-`results/E7_s.lazy.out` does not exist until the last part is done.
+2,353 of the 4,830 parts of 400 pairs and 459 of the 5,933 smaller pieces
+(see below) are finished, with 4.6 million answers of the unitarity test
+stored. There is no E7 result yet: `results/E7_s.lazy.out` does not exist
+until the last part is done.
 
 The work is very uneven over the KGB list. A part of 400 pairs takes a
 minute at the compact end, a few minutes up to x = 16,000, ten to thirty
-minutes up to x = 19,500, and far more after that. At the most split
-Cartans (x above 20,500) a single pair `(x, λ)` has 600 to 2,200 matched
-vertices, about a sixth of the questions on them get past the quick tests,
-and each of those takes from a few seconds to a minute: parts there were
-advancing by 7 to 80 pairs an hour, the last four by one to three pairs
-an hour. Three things were changed on the 23rd because of this:
+minutes up to x = 19,500, and far more after that. The extreme is the last
+KGB element, x = 20,925, the split Cartan: every vertex of the FPP is
+matched there for every λ, and for 64 of its 128 λ all 10,825 vertices but
+a handful pass both quick tests, so that up to 696,941 questions on this
+one element need the Hermitian form (counted with atlas). On the twelve
+elements before it the pattern is the same, but only the matched vertices,
+600 to 2,200 a pair, are asked. Four things were changed on the 23rd
+because of this:
 
-- **Oracle** (01:15 and 02:35 UTC): the tests at heights 12 and 16 and the
-  skipping of stages that do not decide, described under *Trusted
-  additions* above. Before, the slow answers there were "not unitary"
-  answers that only the full test found, in 30 seconds to an hour and a
-  half each (one question was still open after two and a half hours); the
-  height 12 or 16 test finds them in 1 to 40 seconds. Of 78 such questions
-  with a stored answer, 76 are settled by it, with the stored answer (the
-  other two go on to the full test as before): the 18 slowest took
-  41,000 s before and under 600 s now, 60 sampled between 30 s and 10 min
-  took 7,821 s before and about a tenth of that now. In a 15-minute race
-  on two pieces at the split end the stage skipping got through 36% more
-  questions than the version without it.
+- **Heights** (01:15, 02:35 and 04:07 UTC): the oracle's tests at heights
+  12 to 128 and the skipping of stages that do not decide, described under
+  *Trusted additions* above. Before, the slow answers were "not unitary"
+  answers that only the full test found. Above x = 20,000 they took 30
+  seconds to an hour and a half each and are indefinite 9 to 16 levels
+  above the lowest K-type: of 78 with a stored answer, 76 are settled at
+  height 12 or 16 with that answer (the 18 slowest took 41,000 s before
+  and under 600 s after). Near the split Cartan they took 13 minutes to
+  over 40 minutes each and are indefinite at level 17: all 18 that were
+  tried, one of them never answered before, are settled at height 24 in
+  about a second each.
+- **A new atlas process after a slow answer** (05:20 UTC): an atlas
+  process that has done certain large computations answers later
+  questions 3 to 50 times more slowly than a new process does, and
+  clearing the tables of the scripts does not help. 56 consecutive
+  questions of a piece at x = 20,925 took 685 s in one process, 283 s in
+  seven new processes of eight questions, and 179 s with the process
+  replaced after every answer slower than 8 s (4 replacements; with a
+  limit of 15 s it was 261 s, with 4 s 477 s). In a 15-minute race on that
+  piece the checker with this rule got 668 new answers and the one
+  without it 124. A part at x = 13,630 took the same time either way.
 - **Memory**: the checker kept every stored question as text, 0.9 GB per
   worker by then; it now keeps 16 bytes per answer (0.4 GB per worker).
 - **Smaller parts**: the 234 unfinished parts from 4800 on (x above 19,562)
@@ -391,9 +410,10 @@ an hour. Three things were changed on the 23rd because of this:
   Workers on the old parts were stopped; the pieces start from the answers
   already stored.
 
-How long the rest takes is not known. From the rates above the pieces are
-some thousands of worker-hours, that is two days or more on this machine,
-and the estimate rests on twenty minutes of data with the last oracle.
+How long the rest takes is not known. At the three seconds a question of
+the last benchmark the split Cartan alone is about 600 worker-hours, and
+the elements just before it have not been measured with the new rule; a
+day or two on this machine is the best guess.
 
 The cost is the oracle. With plain `is_unitary`, single tests of
 non-unitary parameters at the more split Cartans take from ten seconds to
