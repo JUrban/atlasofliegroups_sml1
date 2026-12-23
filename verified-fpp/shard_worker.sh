@@ -17,7 +17,9 @@ export FPP_ATLAS_CMD="cd '$root' && exec ./atlas --path=atlas-scripts --path=ver
 export FPP_CACHE_DIR="$here/cache/$name" FPP_CACHE_NAME="$part" FPP_STATS=1 FPP_SLOW=${FPP_SLOW:-30}
 export CML_HEAP_SIZE=${CML_HEAP_SIZE:-256} FPP_ATLAS_MAXRSS=${FPP_ATLAS_MAXRSS:-1500}
 start=$(date +%s)
-if "$here/bin/fpp2" "$mode" "$here/shards/$name/head" "$here/shards/$name/$part.kgb" > "$res.tmp" 2> "$res.err" &&
+# (the lock is not passed on: an atlas process that outlives a stopped
+# checker must not keep the part locked)
+if "$here/bin/fpp2" "$mode" "$here/shards/$name/head" "$here/shards/$name/$part.kgb" > "$res.tmp" 2> "$res.err" 9>&- &&
    tail -n 1 "$res.tmp" | grep -q '^count '; then
   mv "$res.tmp" "$res.out"
   echo "seconds $(( $(date +%s) - start ))" >> "$res.err"

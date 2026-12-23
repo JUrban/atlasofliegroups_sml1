@@ -301,17 +301,19 @@ the equality of the two outputs rests on neither assumption.
   and when the Dirac inequality fails on a lowest K-type (`DiracTest`, a few
   hundredths of a second; V2 uses it as well). Otherwise it gives the
   built-in test one second, and if that does not finish it tries
-  `is_unitary_to_ht` at two small heights (which answers false only when
-  the form is already indefinite there) before the full test. Evidence
-  that the answers are those of `is_unitary`: the F4 result is identical
-  with plain `is_unitary` and with every stage of the route added; the
-  first 72,508 E7 answers were computed without the two quick tests, and
-  the lowest-K-type test agrees with all of them (it is false on 16,135 of
-  the 27,321 pairs involved; these carry 48,652 of the 67,760 "not unitary"
-  answers and none of the 4,748 "unitary" ones); both quick tests accept
-  all 7,255 parameters that had been found unitary when the Dirac test was
-  added; and E7 parts run again with each version of the route gave the
-  same output.
+  `is_unitary_to_ht` at four small heights (1, 8, 12 and 16 levels above
+  the lowest K-type; it answers false only when the form is already
+  indefinite there) before the full test. Evidence that the answers are
+  those of `is_unitary`: the F4 result is identical with plain `is_unitary`
+  and with every stage of the route added; the first 72,508 E7 answers were
+  computed without the two quick tests, and the lowest-K-type test agrees
+  with all of them (it is false on 16,135 of the 27,321 pairs involved;
+  these carry 48,652 of the 67,760 "not unitary" answers and none of the
+  4,748 "unitary" ones); both quick tests accept all 7,255 parameters that
+  had been found unitary when the Dirac test was added; 300 parameters
+  found unitary before levels 12 and 16 were added (180 of them at
+  x ≥ 16,000) are definite at both levels; and E7 parts run again with each
+  version of the route gave the same output.
 - `ffi/atlas_ffi2.c` (345 lines). Besides the pipe it keeps the answers of the
   unitarity test on disk, shared between the parts, so that a part that is
   run again, or another part asking the same question, does not ask atlas

@@ -42,11 +42,12 @@ set fpp_nrm (int x, ratvec lam, ratvec b) = string:
 
   Otherwise is_unitary is given fpp_quick milliseconds, which is enough for
   most parameters.  If it does not finish, the Hermitian form is computed
-  only on the K-types up to a small height above the lowest one, where an
-  indefinite form usually shows already (is_unitary_to_ht answers false
-  only if the form is indefinite there), and in full only if it is definite
-  there.  After three first attempts in a row that did not finish, the next
-  fpp_pause calls go without one. }
+  only on the K-types up to a small height above the lowest one (1, 8, 12
+  and 16 levels above it, in turn), where an indefinite form usually shows
+  already (is_unitary_to_ht answers false only if the form is indefinite
+  there), and in full only if it is definite on all of these.  After three
+  first attempts in a row that did not finish, the next fpp_pause calls go
+  without one. }
 set fpp_quick = int: 1000
 set fpp_pause = int: 30
 set fpp_late = int: 0
@@ -54,7 +55,8 @@ set fpp_skip = int: 0
 
 set fpp_by_height (Param p) = bool:
   let h = height(p) in
-  is_unitary_to_ht(p,h+1) and is_unitary_to_ht(p,h+8) and is_unitary(p)
+  is_unitary_to_ht(p,h+1) and is_unitary_to_ht(p,h+8) and
+  is_unitary_to_ht(p,h+12) and is_unitary_to_ht(p,h+16) and is_unitary(p)
 
 set fpp_uni (int x, ratvec lam, ratvec nu) = bool:
   let p = parameter(KGB(G,x),lam,nu) in
