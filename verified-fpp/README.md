@@ -301,12 +301,14 @@ the equality of the two outputs rests on neither assumption.
   and when the Dirac inequality fails on a lowest K-type (`DiracTest`, a few
   hundredths of a second; V2 uses it as well). Otherwise it gives the
   built-in test one second, and if that does not finish it tries
-  `is_unitary_to_ht` at four small heights (1, 8, 12 and 16 levels above
-  the lowest K-type; it answers false only when the form is already
-  indefinite there) before the full test. The one-second attempt and the
-  tests at heights 1 and 8 are optional: one that has not decided three
-  times in a row is left out of the next 30 questions that reach it. This
-  cannot change the answer, because a form that is indefinite up to some
+  `is_unitary_to_ht` at a series of heights (1, 8, 12, 16, 24, 32, 48, 64,
+  96 and 128 levels above the lowest K-type; it answers false only when
+  the form is already indefinite there) before the full test. The
+  one-second attempt and the tests at heights 1 and 8 are optional: one
+  that has not decided three times in a row is left out of the next 30
+  questions that reach it. Heights 12 and 16 are always tried, a greater
+  one only while the one before took less than 20 seconds. None of this
+  can change the answer, because a form that is indefinite up to some
   height is indefinite up to every greater height, and the last stage is
   `is_unitary` itself. Evidence that the answers are those of
   `is_unitary`: the F4 result is identical with plain `is_unitary`

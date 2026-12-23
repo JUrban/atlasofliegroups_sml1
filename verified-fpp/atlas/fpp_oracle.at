@@ -45,18 +45,35 @@ set fpp_nrm (int x, ratvec lam, ratvec b) = string:
   parameters, and is_unitary_to_ht at 1 and at 8 levels above the lowest
   K-types (it computes the Hermitian form only on the K-types up to that
   height and answers false only if the form is indefinite there).  If none
-  of them decides, the form is computed up to 12 and to 16 levels above the
-  lowest K-types, and in full only if it is definite there.
+  of them decides, the form is computed up to the heights of fpp_levels
+  above the lowest K-types, one after the other, and in full only if it is
+  definite at all of them.  The first two of these heights are always
+  tried; a further one only while the one before took less than fpp_cheap
+  milliseconds, so that the heights cost little next to the full test.
 
   An optional stage that did not decide three times in a row is left out
-  of the next fpp_pause questions that reach it.  Leaving a stage out does
-  not change the answer: a form that is indefinite up to some height is
-  indefinite up to every greater height, and the last stage is is_unitary
-  itself. }
+  of the next fpp_pause questions that reach it.  Leaving a stage or a
+  height out does not change the answer: a form that is indefinite up to
+  some height is indefinite up to every greater height, and the last stage
+  is is_unitary itself. }
 set fpp_quick = int: 1000
 set fpp_pause = int: 30
 set fpp_miss = [int]: [0,0,0]   { stages: time-limited test, height +1, height +8 }
 set fpp_skip = [int]: [0,0,0]
+
+set fpp_levels = [int]: [12,16,24,32,48,64,96,128]
+set fpp_cheap = int: 20000
+
+{ false: the form is indefinite at one of the heights }
+set fpp_ladder (Param p, int h) = bool:
+  let ok = true, i = 0, last = 0 in
+  while ok and i < #fpp_levels and (i < 2 or last < fpp_cheap)
+  do let t = elapsed_ms() in
+     ok := is_unitary_to_ht(p,h+fpp_levels[i]);
+     last := elapsed_ms()-t;
+     i := i+1
+  od;
+  ok
 
 set fpp_use (int s) = bool:
   if fpp_skip[s] > 0 then fpp_skip[s] := fpp_skip[s]-1; false else true fi
@@ -84,7 +101,7 @@ set fpp_uni (int x, ratvec lam, ratvec nu) = bool:
       then false
       elif fpp_use(2) and (let a = is_unitary_to_ht(p,h+8) in fpp_note(2,not a); not a)
       then false
-      else is_unitary_to_ht(p,h+12) and is_unitary_to_ht(p,h+16) and is_unitary(p)
+      else fpp_ladder(p,h) and is_unitary(p)
       fi
     fi
   fi
