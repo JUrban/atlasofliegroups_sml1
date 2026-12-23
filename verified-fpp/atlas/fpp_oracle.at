@@ -50,6 +50,9 @@ set fpp_nrm (int x, ratvec lam, ratvec b) = string:
   definite at all of them.  The first two of these heights are always
   tried; a further one only while the one before took less than fpp_cheap
   milliseconds, so that the heights cost little next to the full test.
+  A form that is definite up to the third height is often definite: there
+  is_unitary is tried once more, limited to fpp_mid milliseconds, before
+  the greater heights (which can cost more than the full test).
 
   An optional stage that did not decide three times in a row is left out
   of the next fpp_pause questions that reach it.  Leaving a stage or a
@@ -63,17 +66,24 @@ set fpp_skip = [int]: [0,0,0]
 
 set fpp_levels = [int]: [12,16,24,32,48,64,96,128]
 set fpp_cheap = int: 20000
+set fpp_mid = int: 5000
 
-{ false: the form is indefinite at one of the heights }
-set fpp_ladder (Param p, int h) = bool:
-  let ok = true, i = 0, last = 0 in
-  while ok and i < #fpp_levels and (i < 2 or last < fpp_cheap)
-  do let t = elapsed_ms() in
-     ok := is_unitary_to_ht(p,h+fpp_levels[i]);
-     last := elapsed_ms()-t;
+{ -1: the form is indefinite at one of the heights, or is_unitary limited
+      to fpp_mid milliseconds said no;
+   1: is_unitary limited to fpp_mid milliseconds said yes;
+   0: not decided }
+set fpp_ladder (Param p, int h) = int:
+  let res = 0, i = 0, last = 0 in
+  while res = 0 and i < #fpp_levels and (i < 2 or last < fpp_cheap)
+  do if i = 3 then res := is_unitary(p,fpp_mid) fi;
+     if res = 0
+     then let t = elapsed_ms() in
+          if not is_unitary_to_ht(p,h+fpp_levels[i]) then res := -1 fi;
+          last := elapsed_ms()-t
+     fi;
      i := i+1
   od;
-  ok
+  res
 
 set fpp_use (int s) = bool:
   if fpp_skip[s] > 0 then fpp_skip[s] := fpp_skip[s]-1; false else true fi
@@ -101,7 +111,7 @@ set fpp_uni (int x, ratvec lam, ratvec nu) = bool:
       then false
       elif fpp_use(2) and (let a = is_unitary_to_ht(p,h+8) in fpp_note(2,not a); not a)
       then false
-      else fpp_ladder(p,h) and is_unitary(p)
+      else let d = fpp_ladder(p,h) in if d != 0 then d = 1 else is_unitary(p) fi
       fi
     fi
   fi

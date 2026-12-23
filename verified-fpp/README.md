@@ -307,10 +307,14 @@ the equality of the two outputs rests on neither assumption.
   one-second attempt and the tests at heights 1 and 8 are optional: one
   that has not decided three times in a row is left out of the next 30
   questions that reach it. Heights 12 and 16 are always tried, a greater
-  one only while the one before took less than 20 seconds. None of this
-  can change the answer, because a form that is indefinite up to some
-  height is indefinite up to every greater height, and the last stage is
-  `is_unitary` itself. Evidence that the answers are those of
+  one only while the one before took less than 20 seconds; after height 24
+  `is_unitary` is tried once more, limited to 5 seconds (for a unitary
+  parameter at the split Cartan of E7 the test at height 48 took 63
+  seconds and the full test 2.5). None of this can change the answer: a
+  form that is indefinite up to some height is indefinite up to every
+  greater height, "unitary" is only ever the answer of `is_unitary`, and
+  the last stage is `is_unitary` itself. Evidence that the answers are
+  those of
   `is_unitary`: the F4 result is identical with plain `is_unitary`
   and with every stage of the route added; the first 72,508 E7 answers were
   computed without the two quick tests, and the lowest-K-type test agrees
