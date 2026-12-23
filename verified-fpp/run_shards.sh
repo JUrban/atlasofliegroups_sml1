@@ -35,13 +35,16 @@ printf 'set G = %s\n<fpp_oracle.at\n' "$G" > "$here/gen/fpp_$name.at"
 # is close to the part of the parts that is done
 ls "$sh" | grep '\.kgb$' | sed 's/\.kgb$//' | shuf --random-source=<(yes) |
   xargs -P "$NPROC" -n 1 "$here/shard_worker.sh" "$name" "$MODE"
-total=$(ls "$sh" | grep -c '\.kgb$')
-done=$(for f in "$here/results/$name.$MODE"/*.out; do [ -e "$f" ] && tail -n 1 "$f"; done | grep -c '^count ' || true)
+# only the results of the parts of the split count (a part that was split
+# again may have left a result behind)
+parts() { ls "$sh" | grep '\.kgb$' | sed 's/\.kgb$//'; }
+total=$(parts | wc -l)
+done=$(parts | while read -r p; do f="$here/results/$name.$MODE/$p.out"; [ -e "$f" ] && tail -n 1 "$f"; done | grep -c '^count ' || true)
 if [ "$done" -ne "$total" ]; then
   echo "$done of $total parts finished; run the script again" >&2; exit 1
 fi
 out="$here/results/$name.$MODE.out"
-cat "$here/results/$name.$MODE"/*.out | grep -v '^count ' | LC_ALL=C sort -u > "$out.tmp"
+parts | while read -r p; do cat "$here/results/$name.$MODE/$p.out"; done | grep -v '^count ' | LC_ALL=C sort -u > "$out.tmp"
 echo "count $(wc -l < "$out.tmp")" >> "$out.tmp"
 mv "$out.tmp" "$out"
 echo "$out: $(tail -n 1 "$out")"
