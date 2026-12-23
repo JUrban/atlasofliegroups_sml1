@@ -48,11 +48,16 @@ set fpp_nrm (int x, ratvec lam, ratvec b) = string:
   of them decides, the form is computed up to the heights of fpp_levels
   above the lowest K-types, one after the other, and in full only if it is
   definite at all of them.  The first two of these heights are always
-  tried; a further one only while the one before took less than fpp_cheap
-  milliseconds, so that the heights cost little next to the full test.
+  tried, and the third if the second took less than fpp_cheap milliseconds.
   A form that is definite up to the third height is often definite: there
-  is_unitary is tried once more, limited to fpp_mid milliseconds, before
-  the greater heights (which can cost more than the full test).
+  is_unitary is tried once more, limited to fpp_mid milliseconds.  From
+  then on the heights and is_unitary take turns, because either can cost
+  far more than the other: a height is tried when its expected cost
+  (fpp_growth times that of the height before) is at most twice the time
+  that the ladder has taken so far, or less than fpp_cheap; otherwise
+  is_unitary is given as much time again as the ladder has taken (it keeps
+  what it has computed).  A height expected to cost more than fpp_dear
+  milliseconds is not tried, and the full test follows.
 
   An optional stage that did not decide three times in a row is left out
   of the next fpp_pause questions that reach it.  Leaving a stage or a
@@ -64,24 +69,35 @@ set fpp_pause = int: 30
 set fpp_miss = [int]: [0,0,0]   { stages: time-limited test, height +1, height +8 }
 set fpp_skip = [int]: [0,0,0]
 
-set fpp_levels = [int]: [12,16,24,32,48,64,96,128]
+set fpp_levels = [int]: [12,16,24,32,40,48,64,96,128]
 set fpp_cheap = int: 20000
 set fpp_mid = int: 5000
+set fpp_growth = int: 8
+set fpp_dear = int: 300000
 
-{ -1: the form is indefinite at one of the heights, or is_unitary limited
-      to fpp_mid milliseconds said no;
-   1: is_unitary limited to fpp_mid milliseconds said yes;
+{ -1: the form is indefinite at one of the heights, or a time-limited
+      is_unitary said no;
+   1: a time-limited is_unitary said yes;
    0: not decided }
 set fpp_ladder (Param p, int h) = int:
-  let res = 0, i = 0, last = 0 in
-  while res = 0 and i < #fpp_levels and (i < 2 or last < fpp_cheap)
-  do if i = 3 then res := is_unitary(p,fpp_mid) fi;
-     if res = 0
+  let res = 0, i = 0, last = 0, mid = false, go = true, start = elapsed_ms() in
+  while res = 0 and go and i < #fpp_levels
+  do let spent = elapsed_ms()-start, cost = fpp_growth*last
+     then level = bool:
+       if i < 2 then true
+       elif i = 2 then go := last < fpp_cheap; go
+       elif not mid then mid := true; res := is_unitary(p,fpp_mid); false
+       elif cost > fpp_dear then go := false; false
+       elif cost <= max(2*spent,fpp_cheap) then true
+       else res := is_unitary(p,spent); false
+       fi
+     in
+     if level
      then let t = elapsed_ms() in
           if not is_unitary_to_ht(p,h+fpp_levels[i]) then res := -1 fi;
-          last := elapsed_ms()-t
-     fi;
-     i := i+1
+          last := elapsed_ms()-t;
+          i := i+1
+     fi
   od;
   res
 

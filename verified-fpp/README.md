@@ -301,16 +301,23 @@ the equality of the two outputs rests on neither assumption.
   and when the Dirac inequality fails on a lowest K-type (`DiracTest`, a few
   hundredths of a second; V2 uses it as well). Otherwise it gives the
   built-in test one second, and if that does not finish it tries
-  `is_unitary_to_ht` at a series of heights (1, 8, 12, 16, 24, 32, 48, 64,
-  96 and 128 levels above the lowest K-type; it answers false only when
-  the form is already indefinite there) before the full test. The
+  `is_unitary_to_ht` at a series of heights (1, 8, 12, 16, 24, 32, 40, 48,
+  64, 96 and 128 levels above the lowest K-type; it answers false only
+  when the form is already indefinite there) before the full test. The
   one-second attempt and the tests at heights 1 and 8 are optional: one
   that has not decided three times in a row is left out of the next 30
-  questions that reach it. Heights 12 and 16 are always tried, a greater
-  one only while the one before took less than 20 seconds; after height 24
-  `is_unitary` is tried once more, limited to 5 seconds (for a unitary
-  parameter at the split Cartan of E7 the test at height 48 took 63
-  seconds and the full test 2.5). None of this can change the answer: a
+  questions that reach it. Heights 12 and 16 are always tried, and height
+  24 if height 16 took less than 20 seconds; then `is_unitary` is tried
+  once more, limited to 5 seconds. From there the heights and `is_unitary`
+  take turns, because either can cost far more than the other (for one
+  unitary parameter at the split Cartan of E7 the test at height 48 took
+  63 seconds and the full test 2.5; for a non-unitary one height 32 took
+  150 seconds and the full test more than 40 minutes): a height is tried
+  when its expected cost, eight times that of the height before, is at
+  most twice the time spent so far or under 20 seconds; otherwise
+  `is_unitary` gets as much time again as has been spent, and it keeps
+  what it has computed. A height expected to cost more than five minutes
+  is not tried, and the full test follows. None of this can change the answer: a
   form that is indefinite up to some height is indefinite up to every
   greater height, "unitary" is only ever the answer of `is_unitary`, and
   the last stage is `is_unitary` itself. Evidence that the answers are
@@ -385,7 +392,7 @@ matched there for every λ, and for 64 of its 128 λ all 10,825 vertices but
 a handful pass both quick tests, so that up to 696,941 questions on this
 one element need the Hermitian form (counted with atlas). On the twelve
 elements before it the pattern is the same, but only the matched vertices,
-600 to 2,200 a pair, are asked. Six things were changed on the 23rd
+600 to 2,200 a pair, are asked. Seven things were changed on the 23rd
 because of this:
 
 - **Heights** (01:15, 02:35 and 04:07 UTC): the oracle's tests at heights
@@ -426,6 +433,16 @@ because of this:
   at `is_unitary` for 5 seconds after height 24. One worker had spent 12
   minutes in the height tests on a unitary parameter that `is_unitary`
   settles in 0.6 seconds.
+- **Heights and the full test in turns** (07:41 UTC): the rule described
+  under *Trusted additions*. Before, the heights stopped as soon as one
+  took 20 seconds, and went on without limit while each took less. Three
+  workers were found on one question each for 20 to 40 minutes: a
+  non-unitary parameter at x = 20,925 whose form is indefinite at height
+  32 (now false in 352 s), and a unitary one at x = 20,920 that
+  `is_unitary` settles in under 10 seconds while the heights above 48
+  take very long (now true in 17 s). G2 and F4 are identical, and so are
+  two E7 parts run again without stored answers (one in 123 s where it
+  had taken 553 s).
 - **Old workers restarted** (06:08 UTC): a worker keeps the oracle and the
   atlas process it started with, so 16 workers started before these
   changes had been on single pieces for 1.5 to 4.5 hours. Started again,
