@@ -1,0 +1,18 @@
+{ fpp_unipotent.at
+
+  Optional, and not part of an ordinary run: loaded after fpp_oracle.at.
+  fpp_uni then answers true, without a test, for the parameters in atlas's
+  table of the unipotent representations of G (unipotent_representations),
+  and as before for all others.  atlas's own FPP program does the same by
+  default (its unip_flag).
+
+  This adds the table to what is trusted.  It is used for two parameters
+  of split E7 on which is_unitary did not finish: see README.md, E7. }
+
+set fpp_table = [string]: for p in unipotent_representations(G) do fpp_text(p) od
+
+set fpp_uni_tested = (int,ratvec,ratvec->bool): fpp_uni@(int,ratvec,ratvec)
+
+set fpp_uni (int x, ratvec lam, ratvec nu) = bool:
+  let t = fpp_text(parameter(KGB(G,x),lam,nu)) in
+  if any(for s in fpp_table do s = t od) then true else fpp_uni_tested(x,lam,nu) fi

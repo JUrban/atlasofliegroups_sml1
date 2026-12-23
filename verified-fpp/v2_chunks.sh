@@ -36,7 +36,7 @@ tab="$here/tables/$name.t2"
 [ -s "$tab" ] || "$here/gentables.sh" "$G" "$NPROC"
 n=$(( $(grep '^X ' "$tab" | awk '{print $2}' | sort -n | tail -n 1) + 1 ))
 mkdir -p "$here/results/$name.v2" "$here/gen"
-printf 'set G = %s\n<fpp_oracle.at\n' "$G" > "$here/gen/fpp_$name.at"
+printf 'set G = %s\n<fpp_oracle.at\n' "$G" > "$here/gen/fpp_$name.at.$$" && mv "$here/gen/fpp_$name.at.$$" "$here/gen/fpp_$name.at"
 for ((lo = 0; lo < n; lo += CHUNK)); do hi=$((lo + CHUNK)); [ $hi -gt $n ] && hi=$n; echo "$lo $hi"; done |
   shuf --random-source=<(yes) | xargs -P "$NPROC" -n 2 "$0" --one "$G"
 total=$(( (n + CHUNK - 1) / CHUNK ))
