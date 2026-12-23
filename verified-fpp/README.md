@@ -577,15 +577,18 @@ consecutive elements per atlas process, keeps the list of each of the 419
 chunks in `results/E7_s.v2/`, and merges them into `results/E7_s.v2.out`
 when all are there. On F4 (10 chunks of 25 elements) this gives the same
 1864 parameters as the checker. On E7 it was started on 2026-12-23 at
-12:04 UTC on 40 processes, after the checker's run. When this was written (13:15
-UTC) 195 chunks had finished, in 35 CPU-hours. They list 115,285
-parameters, and every one is in the checker's result; and all 92,694
-parameters of the checker's result that live on the KGB elements of these
-chunks are in V2's list of their chunk. The chunks still running include
-those at the split end, where V2 without its table meets the same
-computations that the checker's oracle did not finish (on the last
-element alone, x = 20925, V2 had not finished the first λ in three hours
-in an earlier trial).
+12:04 UTC on 40 processes, after the checker's run. When this was written (14:22
+UTC) 403 of the 419 chunks had finished, in 83 CPU-hours. They list
+188,875 parameters, and every one is in the checker's result; and all
+186,022 parameters of the checker's result that live on the KGB elements
+of these chunks are in V2's list of their chunk (`results/E7_s.v2/`; the
+lists are not in the repository). So the two programs list the same
+parameters on 20,150 of the 20,926 KGB elements. Of the 16 chunks still
+running, 11 are from x = 20,250 on; the other 51,619 parameters of the
+result live on the elements of these 16 chunks, 28,548 of them on the 13
+elements of the split Cartan. The last chunk cannot finish: V2 without
+its table meets the same two computations that the checker's oracle did
+not finish.
 
 **Why the checker is slower than V2 at the split end.** At x = 19250 V2
 needs 99 s and the checker 27 minutes; at the last element, x = 20925, the
