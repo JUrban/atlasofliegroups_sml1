@@ -314,17 +314,22 @@ the equality of the two outputs rests on neither assumption.
   found unitary before levels 12 and 16 were added (180 of them at
   x ≥ 16,000) are definite at both levels; and E7 parts run again with each
   version of the route gave the same output.
-- `ffi/atlas_ffi2.c` (345 lines). Besides the pipe it keeps the answers of the
+- `ffi/atlas_ffi2.c` (391 lines). Besides the pipe it keeps the answers of the
   unitarity test on disk, shared between the parts, so that a part that is
   run again, or another part asking the same question, does not ask atlas
-  again. It stops the program if atlas fails to answer; a failure is never
-  read as "not unitary". With `FPP_ATLAS_MAXRSS` set it replaces the atlas
-  process by a new one, between two questions, when the process has grown
-  beyond that size (at the split end of E7 an atlas process reached 9.8 GB
-  in three hours). Forcing a replacement every 50 questions gave the same
-  output on G2, on F4 (659 replacements) and on an E7 part.
+  again. In memory it keeps 16 bytes per answer (a 127-bit hash of the
+  question and the answer bit; E7 has tens of millions of questions), and
+  it stops the program if the files hold two different answers to one
+  question (the 3.8 million answers stored by then held none). It stops the
+  program if atlas fails to answer; a failure is never read as "not
+  unitary". With `FPP_ATLAS_MAXRSS` set it replaces the atlas process by a
+  new one, between two questions, when the process has grown beyond that
+  size (at the split end of E7 an atlas process reached 9.8 GB in three
+  hours). Forcing a replacement every 50 questions gave the same output on
+  G2, on F4 (659 replacements) and on an E7 part.
 - `shards.py` cuts the table into parts and checks the cut against the
-  table; the results are merged by `sort -u`.
+  table (also after `resplit`, which cuts one part into smaller ones); the
+  results are merged by `sort -u`.
 
 ### E7
 

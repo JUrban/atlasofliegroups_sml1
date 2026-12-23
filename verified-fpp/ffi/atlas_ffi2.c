@@ -23,7 +23,9 @@
   set, every answer to a query containing "fpp_uni(" is appended as a line
   "query<TAB>answer" to the file FPP_CACHE_DIR/NAME.log, where NAME is
   FPP_CACHE_NAME or the process id, and the answers in all *.log files of
-  that directory are used instead of asking atlas again.  The files of other
+  that directory are used instead of asking atlas again (in memory only a
+  127-bit hash of each query and its answer, true or false, are kept; a
+  query with two different answers on disk stops the program).  The files of other
   running processes are read again every FPP_CACHE_REFRESH seconds (2 by
   default), so that processes working on different parts of the same group
   share their answers.  A run that was interrupted is resumed by starting it
@@ -44,6 +46,7 @@
 */
 #define _GNU_SOURCE
 #include <stdio.h>
+#include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
@@ -171,9 +174,15 @@ static char *ask_atlas(const unsigned char *c, long clen) {
 
 /* ----- answers kept on disk --------------------------------------------- */
 
-struct ent { char *q, *r; struct ent *next; };
-static struct ent **tab = NULL;
-static size_t tabsize = 0, tabcount = 0;
+/* In memory an answer is 16 bytes: a 127-bit hash of the question and one
+   bit for the answer, which must be "true" or "false".  (The text of the
+   question would take about 190 bytes, and a large group has tens of
+   millions of questions.)  Two different questions get the same hash with
+   probability about 2^-127 a pair.  If a question turns up with two
+   different answers the program stops. */
+struct ent { uint64_t a, b; };              /* a == 0: empty slot */
+static struct ent *tab = NULL;
+static size_t tabsize = 0, tabcount = 0;    /* tabsize is a power of two */
 
 struct src { char *path; long off; struct src *next; };
 static struct src *srcs = NULL;
@@ -182,54 +191,71 @@ static const char *cache_dir = NULL;
 static FILE *own = NULL;
 static double last_refresh = -1e30, refresh_every = 2.0;
 
-static unsigned long hash(const char *s, size_t n) {
-  unsigned long h = 1469598103934665603UL;
+static void hash2(const char *q, size_t n, uint64_t *pa, uint64_t *pb) {
+  const unsigned char *s = (const unsigned char *)q;
+  uint64_t a = 1469598103934665603ULL, b = 0x9E3779B97F4A7C15ULL ^ (uint64_t)n;
   size_t i;
-  for (i = 0; i < n; i++) { h ^= (unsigned char)s[i]; h *= 1099511628211UL; }
-  return h;
+  for (i = 0; i < n; i++) {
+    a = (a ^ s[i]) * 1099511628211ULL;
+    b = (b + s[i] + 1) * 0xFF51AFD7ED558CCDULL; b ^= b >> 29;
+  }
+  a ^= a >> 30; a *= 0xBF58476D1CE4E5B9ULL; a ^= a >> 27;
+  a *= 0x94D049BB133111EBULL; a ^= a >> 31;
+  b ^= b >> 33; b *= 0xC4CEB9FE1A85EC53ULL; b ^= b >> 33;
+  if (a == 0) a = 1;
+  *pa = a; *pb = b & ~(uint64_t)1;
 }
 
-static struct ent *find(const char *q, size_t n) {
-  struct ent *e;
-  if (tabsize == 0) return NULL;
-  for (e = tab[hash(q, n) % tabsize]; e != NULL; e = e->next)
-    if (strlen(e->q) == n && memcmp(e->q, q, n) == 0) return e;
-  return NULL;
+/* -1: not there, 0: "false", 1: "true" */
+static int find(const char *q, size_t n) {
+  uint64_t a, b;
+  size_t i;
+  if (tabsize == 0) return -1;
+  hash2(q, n, &a, &b);
+  for (i = (size_t)a & (tabsize - 1); tab[i].a != 0; i = (i + 1) & (tabsize - 1))
+    if (tab[i].a == a && (tab[i].b & ~(uint64_t)1) == b) return (int)(tab[i].b & 1);
+  return -1;
 }
 
 static void grow(void) {
-  size_t nsize = tabsize == 0 ? (1UL << 16) : tabsize * 4, i;
-  struct ent **ntab = calloc(nsize, sizeof *ntab);
+  size_t nsize = tabsize == 0 ? (1UL << 16) : tabsize * 2, i, j;
+  struct ent *ntab = calloc(nsize, sizeof *ntab);
   if (ntab == NULL) die("out of memory", NULL);
-  for (i = 0; i < tabsize; i++) {
-    struct ent *e = tab[i], *nx;
-    for (; e != NULL; e = nx) {
-      size_t h = hash(e->q, strlen(e->q)) % nsize;
-      nx = e->next; e->next = ntab[h]; ntab[h] = e;
+  for (i = 0; i < tabsize; i++)
+    if (tab[i].a != 0) {
+      for (j = (size_t)tab[i].a & (nsize - 1); ntab[j].a != 0; j = (j + 1) & (nsize - 1)) ;
+      ntab[j] = tab[i];
     }
-  }
   free(tab); tab = ntab; tabsize = nsize;
 }
 
 static void put(const char *q, size_t qn, const char *r, size_t rn) {
-  struct ent *e;
-  size_t h;
-  if (find(q, qn) != NULL) return;
-  if (tabcount >= tabsize) grow();
-  e = malloc(sizeof *e);
-  if (e == NULL) die("out of memory", NULL);
-  e->q = strndup(q, qn); e->r = strndup(r, rn);
-  if (e->q == NULL || e->r == NULL) die("out of memory", NULL);
-  h = hash(q, qn) % tabsize;
-  e->next = tab[h]; tab[h] = e; tabcount++;
+  uint64_t a, b;
+  size_t i;
+  int v, old;
+  if (rn == 4 && memcmp(r, "true", 4) == 0) v = 1;
+  else if (rn == 5 && memcmp(r, "false", 5) == 0) v = 0;
+  else { char *t = strndup(r, rn); die("an answer that is neither true nor false", t); return; }
+  old = find(q, qn);
+  if (old >= 0) {
+    if (old != v) { char *t = strndup(q, qn); die("two different answers to", t); }
+    return;
+  }
+  if (4 * (tabcount + 1) > 3 * tabsize) grow();
+  hash2(q, qn, &a, &b);
+  for (i = (size_t)a & (tabsize - 1); tab[i].a != 0; i = (i + 1) & (tabsize - 1)) ;
+  tab[i].a = a; tab[i].b = b | (uint64_t)v; tabcount++;
 }
 
 /* Reads the complete lines that were added to one file. */
 static void read_src(struct src *s) {
-  FILE *f = fopen(s->path, "r");
+  FILE *f;
   char *line = NULL;
   size_t cap = 0;
   ssize_t n;
+  struct stat st;
+  if (stat(s->path, &st) != 0 || (long)st.st_size <= s->off) return;
+  f = fopen(s->path, "r");
   if (f == NULL) return;
   if (fseek(f, s->off, SEEK_SET) == 0) {
     while ((n = getline(&line, &cap, f)) > 0) {
@@ -245,6 +271,29 @@ static void read_src(struct src *s) {
   fclose(f);
 }
 
+/* the names of the files already known, as a set of hashes */
+static uint64_t *seen = NULL;
+static size_t seensize = 0, seencount = 0;
+
+static int seen_add(uint64_t h) {          /* 1 if h was not there yet */
+  size_t i;
+  if (2 * (seencount + 1) > seensize) {
+    size_t nsize = seensize == 0 ? 1024 : seensize * 2, j;
+    uint64_t *n = calloc(nsize, sizeof *n);
+    if (n == NULL) die("out of memory", NULL);
+    for (i = 0; i < seensize; i++)
+      if (seen[i] != 0) {
+        for (j = (size_t)seen[i] & (nsize - 1); n[j] != 0; j = (j + 1) & (nsize - 1)) ;
+        n[j] = seen[i];
+      }
+    free(seen); seen = n; seensize = nsize;
+  }
+  for (i = (size_t)h & (seensize - 1); seen[i] != 0; i = (i + 1) & (seensize - 1))
+    if (seen[i] == h) return 0;
+  seen[i] = h; seencount++;
+  return 1;
+}
+
 static void refresh(void) {
   DIR *d = opendir(cache_dir);
   struct dirent *de;
@@ -252,17 +301,14 @@ static void refresh(void) {
   if (d == NULL) die("cannot read the directory FPP_CACHE_DIR", cache_dir);
   while ((de = readdir(d)) != NULL) {
     size_t n = strlen(de->d_name);
-    char *path;
+    uint64_t a, b;
     if (n < 5 || strcmp(de->d_name + n - 4, ".log") != 0) continue;
-    if (asprintf(&path, "%s/%s", cache_dir, de->d_name) < 0)
+    hash2(de->d_name, n, &a, &b);
+    if (!seen_add(a ^ b)) continue;
+    s = malloc(sizeof *s);
+    if (s == NULL || asprintf(&s->path, "%s/%s", cache_dir, de->d_name) < 0)
       die("out of memory", NULL);
-    for (s = srcs; s != NULL; s = s->next)
-      if (strcmp(s->path, path) == 0) break;
-    if (s == NULL) {
-      s = malloc(sizeof *s);
-      if (s == NULL) die("out of memory", NULL);
-      s->path = path; s->off = 0; s->next = srcs; srcs = s;
-    } else free(path);
+    s->off = 0; s->next = srcs; srcs = s;
   }
   closedir(d);
   for (s = srcs; s != NULL; s = s->next) read_src(s);
@@ -302,12 +348,12 @@ void ffiatlas(unsigned char *c, long clen, unsigned char *a, long alen) {
            memchr(c, '\n', (size_t)clen) == NULL;
   reply = NULL;
   if (cached) {
-    struct ent *e = find((const char *)c, (size_t)clen);
-    if (e == NULL && now() - last_refresh >= refresh_every) {
+    int v = find((const char *)c, (size_t)clen);
+    if (v < 0 && now() - last_refresh >= refresh_every) {
       refresh();
-      e = find((const char *)c, (size_t)clen);
+      v = find((const char *)c, (size_t)clen);
     }
-    if (e != NULL) { reply = e->r; n_hits++; }
+    if (v >= 0) { reply = v ? "true" : "false"; n_hits++; }
   }
   if (reply == NULL) {
     const char *slow = getenv("FPP_SLOW");
