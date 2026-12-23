@@ -377,7 +377,7 @@ all answers of the unitarity test are kept (`results/E7_s.lazy/`,
 `cache/E7_s/`). When the last part finishes the script writes
 `results/E7_s.lazy.out`.
 
-Status when this was written (2026-12-23, 11:45 UTC): the run was started
+Status when this was written (2026-12-23, 12:10 UTC): the run was started
 on 2026-12-22 at 17:57 UTC and was on 56 to 58 workers from 22:05 UTC.
 10,861 of its 10,862 parts and pieces (see below) are finished, with 10.13
 million answers of the unitarity test stored; they hold 235,443 unitary
@@ -387,12 +387,26 @@ principal series. 13,240 of its questions have an answer, and 2,196 of
 them are unitary (84 vertices and 2,112 faces between them). Two questions
 are open, both integral vertices: ν = ρ, which is the trivial
 representation, and ν = [1,1,1,0,1,1,1]. `is_unitary` has been running on
-each of them for more than three hours, on the trivial representation
-with 21 GB. Neither vertex is adjacent to another unitary vertex, so no
-further question can follow from their answers (computed from the stored
-answers with the checker's definition of adjacency). The E7 result will
-therefore have 237,639 parameters, and one more for each of the two that
-atlas finds unitary. `results/E7_s.lazy.out` does not exist until then.
+each of them for more than three and a half hours, on the trivial
+representation with 22 GB.
+
+The E7 result is known up to these two answers. `whatif.sh` runs the
+checker on the last pair four times, with the stored answers and each of
+the four possible pairs of answers to the two open questions (the assumed
+answers are kept apart from the stored ones, and the oracle of these runs
+gets no question of unitarity through, so that a run can only finish if
+it needs no other answer). All four runs finish, with 2,196, 2,197, 2,197
+and 2,198 parameters: the 2,196 that have the answer "true" on disk, and
+each of the two open parameters exactly when its answer is assumed to be
+"true". So the E7 result is the list of 237,639 parameters in
+`results/E7_s.lazy.known.out.xz` (the 10,861 finished parts and the 2,196),
+and in addition
+
+    20925,[ 1, 1, 1, 1, 1, 1, 1 ]/1,[ 1, 1, 1, 0, 1, 1, 1 ]/1
+    20925,[ 1, 1, 1, 1, 1, 1, 1 ]/1,[ 1, 1, 1, 1, 1, 1, 1 ]/1
+
+each if atlas finds it unitary. `results/E7_s.lazy.out` is written when
+both answers are there.
 
 The work is very uneven over the KGB list. A part of 400 pairs takes a
 minute at the compact end, a few minutes up to x = 16,000, ten to thirty
@@ -677,7 +691,7 @@ V2's internal bookkeeping, which the fast program here does not use.
 | `compile2/fpp2CompileScript.sml` | in-logic compilation to `compile2/fpp2.S` |
 | `ffi/atlas_ffi2.c` | the foreign function of `fpp2`, with the answers kept on disk |
 | `gentables.sh`, `shards.py` | tables without faces; cutting them into parts |
-| `build2.sh`, `run2.sh`, `run_shards.sh`, `shard_worker.sh`, `status2.sh`, `compare_faces.py`, `compare_v2_x.sh`, `v2x_list.sh`, `v2_chunks.sh` | scripts for `fpp2` |
+| `build2.sh`, `run2.sh`, `run_shards.sh`, `shard_worker.sh`, `status2.sh`, `whatif.sh`, `compare_faces.py`, `compare_v2_x.sh`, `v2x_list.sh`, `v2_chunks.sh` | scripts for `fpp2` |
 | `tables/`, `results/` | generated tables; outputs of the validation runs |
 
 ## What would come next
