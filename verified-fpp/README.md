@@ -303,8 +303,13 @@ the equality of the two outputs rests on neither assumption.
   built-in test one second, and if that does not finish it tries
   `is_unitary_to_ht` at four small heights (1, 8, 12 and 16 levels above
   the lowest K-type; it answers false only when the form is already
-  indefinite there) before the full test. Evidence that the answers are
-  those of `is_unitary`: the F4 result is identical with plain `is_unitary`
+  indefinite there) before the full test. The one-second attempt and the
+  tests at heights 1 and 8 are optional: one that has not decided three
+  times in a row is left out of the next 30 questions that reach it. This
+  cannot change the answer, because a form that is indefinite up to some
+  height is indefinite up to every greater height, and the last stage is
+  `is_unitary` itself. Evidence that the answers are those of
+  `is_unitary`: the F4 result is identical with plain `is_unitary`
   and with every stage of the route added; the first 72,508 E7 answers were
   computed without the two quick tests, and the lowest-K-type test agrees
   with all of them (it is false on 16,135 of the 27,321 pairs involved;
@@ -348,45 +353,45 @@ all answers of the unitarity test are kept (`results/E7_s.lazy/`,
 `cache/E7_s/`). When the last part finishes the script writes
 `results/E7_s.lazy.out`.
 
-Status when this was written (2026-12-23, 01:00 UTC): the run was started
-on 2026-12-22 at 17:57 UTC on 20 workers and has been on 56 workers since
-22:05 UTC; 1,846 of the 5,064 parts are finished and 3.2 million answers of
-the unitarity test are stored. The parts are taken in a fixed random order;
-since 00:50 UTC a second runner also takes the last parts in descending
-order, because they are the longest (a lock in `shard_worker.sh` keeps two
-runners off the same part). The oracle was made faster twice while the run
-was going (18:33 and 18:58 UTC on the 22nd, see below), and the memory
-limits above were added at 22:03 UTC. Parts that were running with an
-earlier version and would have gone on for hours (19 in all) were stopped
-by hand and started again; they pick up the answers already stored.
+Status when this was written (2026-12-23, 02:45 UTC): the run was started
+on 2026-12-22 at 17:57 UTC and has been on 56 workers since 22:05 UTC.
+2,083 of the original 5,064 parts are finished, with 4.0 million answers of
+the unitarity test stored. There is no E7 result yet:
+`results/E7_s.lazy.out` does not exist until the last part is done.
 
-The work is very uneven over the KGB list. Parts finished by 00:40 UTC:
+The work is very uneven over the KGB list. A part of 400 pairs takes a
+minute at the compact end, a few minutes up to x = 16,000, ten to thirty
+minutes up to x = 19,500, and far more after that. At the most split
+Cartans (x above 20,500) a single pair `(x, λ)` has 600 to 2,200 matched
+vertices, about a sixth of the questions on them get past the quick tests,
+and each of those takes from a few seconds to a minute: parts there were
+advancing by 7 to 80 pairs an hour, the last four by one to three pairs
+an hour. Three things were changed on the 23rd because of this:
 
-| parts | KGB elements | finished | mean time of the finished ones |
-|---|---|---|---|
-| 0 to 1999 | 0 to 8440 | 772 of 2000 | 1 min |
-| 2000 to 2999 | 8440 to 12331 | 280 of 1000 | 3 min |
-| 3000 to 3999 | 12331 to 16213 | 440 of 1000 | 6 min |
-| 4000 to 4499 | 16213 to 18229 | 207 of 500 | 11 min |
-| 4500 to 4799 | 18229 to 19562 | 45 of 300 | 30 min |
-| 4800 to 4999 | 19562 to 20528 | 21 of 200 | 1 h |
-| 5000 to 5063 | 20528 to 20925 | 1 of 64 | 1 h 20 min (the one finished) |
+- **Oracle** (01:15 and 02:35 UTC): the tests at heights 12 and 16 and the
+  skipping of stages that do not decide, described under *Trusted
+  additions* above. Before, the slow answers there were "not unitary"
+  answers that only the full test found, in 30 seconds to an hour and a
+  half each (one question was still open after two and a half hours); the
+  height 12 or 16 test finds them in 1 to 40 seconds. Of 78 such questions
+  with a stored answer, 76 are settled by it, with the stored answer (the
+  other two go on to the full test as before): the 18 slowest took
+  41,000 s before and under 600 s now, 60 sampled between 30 s and 10 min
+  took 7,821 s before and about a tenth of that now. In a 15-minute race
+  on two pieces at the split end the stage skipping got through 36% more
+  questions than the version without it.
+- **Memory**: the checker kept every stored question as text, 0.9 GB per
+  worker by then; it now keeps 16 bytes per answer (0.4 GB per worker).
+- **Smaller parts**: the 234 unfinished parts from 4800 on (x above 19,562)
+  were cut into 5,933 pieces of 10 or 20 pairs with `shards.py resplit`, so
+  that they no longer run for days one after another; `shards.py check`
+  confirms that all the parts together are still the table, pair for pair.
+  Workers on the old parts were stopped; the pieces start from the answers
+  already stored.
 
-In the last two rows the finished parts are the quick ones. The eleven
-parts of the last row that were running had been going for two and a half
-hours and were, by the KGB elements of the questions they were asking,
-between a seventh and a half of the way through. Single questions there
-run for an hour or two (the longest finished one took 65 minutes, three
-were still open after 40 to 110 minutes), with the atlas process at 7 to
-8 GB while it works on one; the memory limit cannot act inside a question.
-So memory, not the number of cores, bounds how many of these parts can run
-at once.
-
-A rough estimate from these numbers is 1,500 worker-hours for the rest of
-the run, about 550 of them in the last 64 parts: a day and a half or more
-on this machine, and the last ten parts (x above 20,850) have not been
-sampled at all. There is no E7 result yet: `results/E7_s.lazy.out` does not
-exist until the last part is done.
+How long the rest takes is not known. From the rates above the pieces are
+some thousands of worker-hours, that is two days or more on this machine,
+and the estimate rests on twenty minutes of data with the last oracle.
 
 The cost is the oracle. With plain `is_unitary`, single tests of
 non-unitary parameters at the more split Cartans take from ten seconds to

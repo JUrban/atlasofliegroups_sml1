@@ -40,36 +40,52 @@ set fpp_nrm (int x, ratvec lam, ratvec b) = string:
   (DiracTest in FPP_faces_herm.at, which atlas V2 uses in the same way).
   It takes a few hundredths of a second.
 
-  Otherwise is_unitary is given fpp_quick milliseconds, which is enough for
-  most parameters.  If it does not finish, the Hermitian form is computed
-  only on the K-types up to a small height above the lowest one (1, 8, 12
-  and 16 levels above it, in turn), where an indefinite form usually shows
-  already (is_unitary_to_ht answers false only if the form is indefinite
-  there), and in full only if it is definite on all of these.  After three
-  first attempts in a row that did not finish, the next fpp_pause calls go
-  without one. }
+  Otherwise there are three optional stages before the decisive ones:
+  is_unitary limited to fpp_quick milliseconds, which is enough for most
+  parameters, and is_unitary_to_ht at 1 and at 8 levels above the lowest
+  K-types (it computes the Hermitian form only on the K-types up to that
+  height and answers false only if the form is indefinite there).  If none
+  of them decides, the form is computed up to 12 and to 16 levels above the
+  lowest K-types, and in full only if it is definite there.
+
+  An optional stage that did not decide three times in a row is left out
+  of the next fpp_pause questions that reach it.  Leaving a stage out does
+  not change the answer: a form that is indefinite up to some height is
+  indefinite up to every greater height, and the last stage is is_unitary
+  itself. }
 set fpp_quick = int: 1000
 set fpp_pause = int: 30
-set fpp_late = int: 0
-set fpp_skip = int: 0
+set fpp_miss = [int]: [0,0,0]   { stages: time-limited test, height +1, height +8 }
+set fpp_skip = [int]: [0,0,0]
 
-set fpp_by_height (Param p) = bool:
-  let h = height(p) in
-  is_unitary_to_ht(p,h+1) and is_unitary_to_ht(p,h+8) and
-  is_unitary_to_ht(p,h+12) and is_unitary_to_ht(p,h+16) and is_unitary(p)
+set fpp_use (int s) = bool:
+  if fpp_skip[s] > 0 then fpp_skip[s] := fpp_skip[s]-1; false else true fi
+
+set fpp_note (int s, bool decided) = void:
+  if decided then fpp_miss[s] := 0
+  else fpp_miss[s] := fpp_miss[s]+1;
+    if fpp_miss[s] >= 3 then fpp_skip[s] := fpp_pause; fpp_miss[s] := 2 fi
+  fi
 
 set fpp_uni (int x, ratvec lam, ratvec nu) = bool:
   let p = parameter(KGB(G,x),lam,nu) in
   if not is_pos_on_LKTs(p) then false
   elif not DiracTest(p) then false
-  elif fpp_skip > 0 then fpp_skip -:= 1; fpp_by_height(p)
   else
-    let r = is_unitary(p,fpp_quick) in
-    if r = 0
-    then fpp_late +:= 1;
-      if fpp_late >= 3 then fpp_skip := fpp_pause; fpp_late := 2 fi;
-      fpp_by_height(p)
-    else fpp_late := 0; r = 1
+    let r = int: if fpp_use(0)
+                 then let r = is_unitary(p,fpp_quick) in fpp_note(0,r!=0); r
+                 else 0
+                 fi
+    in
+    if r != 0 then r = 1
+    else
+      let h = height(p) in
+      if fpp_use(1) and (let a = is_unitary_to_ht(p,h+1) in fpp_note(1,not a); not a)
+      then false
+      elif fpp_use(2) and (let a = is_unitary_to_ht(p,h+8) in fpp_note(2,not a); not a)
+      then false
+      else is_unitary_to_ht(p,h+12) and is_unitary_to_ht(p,h+16) and is_unitary(p)
+      fi
     fi
   fi
 
