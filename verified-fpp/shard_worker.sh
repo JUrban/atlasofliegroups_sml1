@@ -10,6 +10,9 @@ name=$1; mode=$2; part=$3
 here=$(cd "$(dirname "$0")" && pwd); root=$(dirname "$here")
 res="$here/results/$name.$mode/$part"
 if [ -s "$res.out" ] && tail -n 1 "$res.out" | grep -q '^count '; then exit 0; fi
+# one worker per part: several runners may go through the same list of parts
+exec 9> "$res.lock"
+flock -n 9 || exit 0
 export FPP_ATLAS_CMD="cd '$root' && exec ./atlas --path=atlas-scripts --path=verified-fpp/atlas --path=verified-fpp/gen all.at fpp_$name.at"
 export FPP_CACHE_DIR="$here/cache/$name" FPP_CACHE_NAME="$part" FPP_STATS=1 FPP_SLOW=${FPP_SLOW:-30}
 export CML_HEAP_SIZE=${CML_HEAP_SIZE:-256} FPP_ATLAS_MAXRSS=${FPP_ATLAS_MAXRSS:-1500}
