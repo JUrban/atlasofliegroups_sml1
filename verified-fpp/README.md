@@ -440,8 +440,9 @@ The two `is_unitary` computations were left running. The one on
 started: unitary, as the table says (the answer is in
 `cache/E7_s/rho_hb_4.log`). So 237,640 parameters of the result rest on
 atlas's unitarity test, and one, the trivial representation, on atlas's
-table. The computation on the trivial representation was still running
-when this was written (6 hours, 31 GB); it is stopped if it reaches 70 GB.
+table. The computation on the trivial representation was stopped at
+21:54 UTC, 13 hours 34 minutes after it had started, when its atlas
+process reached 70 GB; it had not answered.
 For scale: `is_unitary` on the trivial representation takes 4 seconds for
 split F4, 22 seconds for split E6 and 84 seconds for Spin(6,6), and it
 did not finish in two hours for Spin(7,7).
@@ -584,18 +585,21 @@ consecutive elements per atlas process, keeps the list of each of the 419
 chunks in `results/E7_s.v2/`, and merges them into `results/E7_s.v2.out`
 when all are there. On F4 (10 chunks of 25 elements) this gives the same
 1864 parameters as the checker. On E7 it was started on 2026-12-23 at
-12:04 UTC on 40 processes, after the checker's run. When this was written (14:22
-UTC) 403 of the 419 chunks had finished, in 83 CPU-hours. They list
-188,875 parameters, and every one is in the checker's result; and all
-186,022 parameters of the checker's result that live on the KGB elements
-of these chunks are in V2's list of their chunk (`results/E7_s.v2/`; the
+12:04 UTC on 40 processes, after the checker's run. 418 of the 419 chunks
+finished, in 108 CPU-hours (the slowest took 6 hours). They list 205,615
+parameters, and these are exactly the parameters of the checker's result
+that live on the KGB elements of these chunks: every parameter of V2 is
+in the checker's result, and every parameter of the checker's result on
+these elements is in V2's list of its chunk (`results/E7_s.v2/`; the
 lists are not in the repository). So the two programs list the same
-parameters on 20,150 of the 20,926 KGB elements. Of the 16 chunks still
-running, 11 are from x = 20,250 on; the other 51,619 parameters of the
-result live on the elements of these 16 chunks, 28,548 of them on the 13
-elements of the split Cartan. The last chunk is not expected to finish:
-V2 without its table meets the computation on the trivial representation
-that the checker's oracle did not finish.
+parameters on 20,900 of the 20,926 KGB elements. The last chunk, x from
+20,900, went through 25 of its 26 elements in 8.5 hours and then came to
+x = 20,925, λ = ρ, where V2 without its table meets the computation on
+the trivial representation that the checker's oracle did not finish; it
+was stopped after an hour and a half there, and a chunk prints its list
+only at the end. Runs of V2 on each of these 25
+elements alone, and on x = 20,925 with its table switched on (atlas's
+default), were started at 22:00 UTC.
 
 **Why the checker is slower than V2 at the split end.** At x = 19250 V2
 needs 99 s and the checker 27 minutes; at the last element, x = 20925, the
