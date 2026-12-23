@@ -31,8 +31,8 @@ checkouts already in `hol/`, without rebuilding anything there.
 [The lazy search](#the-lazy-search-e7-and-e8) below. It needs no face table
 (E8 has 610,995 FPP vertices; its faces cannot be listed), is proved equal to
 the same slow reference, and runs in independent parts. It reproduces the
-G2 and F4 results. The E7 run is in progress on this machine; E8 was measured
-and is far out of reach of one machine.
+G2 and F4 results. The E7 run is finished but for two answers of atlas
+(see [E7](#e7)); E8 was measured and is far out of reach of one machine.
 
 ## The statement
 
@@ -365,7 +365,7 @@ the equality of the two outputs rests on neither assumption.
 Split E7: 20,926 KGB elements, 2,025,524 pairs `(x, λ)`, 10,825 FPP vertices,
 63 positive coroots (`tables/E7_s.t2`, 50 MB, a few minutes to generate).
 
-    ./run_shards.sh E7_s 20 400     # 5,064 parts of 400 pairs, 20 at a time
+    ./run_shards.sh E7_s 20 400     # parts of 400 pairs, 20 at a time
     ./status2.sh E7_s               # how far it is
 
 A part needs about 2 GB at most: 0.5 GB for the checker (`CML_HEAP_SIZE=256`)
@@ -377,11 +377,22 @@ all answers of the unitarity test are kept (`results/E7_s.lazy/`,
 `cache/E7_s/`). When the last part finishes the script writes
 `results/E7_s.lazy.out`.
 
-Status when this was written (2026-12-23, 08:45 UTC): the run was started
-on 2026-12-22 at 17:57 UTC and has been on 56 to 58 workers since 22:05
-UTC. 7,323 of its 10,862 parts and pieces (see below) are finished, with
-8.0 million answers of the unitarity test stored. There is no E7 result
-yet: `results/E7_s.lazy.out` does not exist until the last part is done.
+Status when this was written (2026-12-23, 11:45 UTC): the run was started
+on 2026-12-22 at 17:57 UTC and was on 56 to 58 workers from 22:05 UTC.
+10,861 of its 10,862 parts and pieces (see below) are finished, with 10.13
+million answers of the unitarity test stored; they hold 235,443 unitary
+parameters, and every one of them is a question that has the answer "true"
+on disk. The last piece is the single pair x = 20,925, λ = ρ: the spherical
+principal series. 13,240 of its questions have an answer, and 2,196 of
+them are unitary (84 vertices and 2,112 faces between them). Two questions
+are open, both integral vertices: ν = ρ, which is the trivial
+representation, and ν = [1,1,1,0,1,1,1]. `is_unitary` has been running on
+each of them for more than three hours, on the trivial representation
+with 21 GB. Neither vertex is adjacent to another unitary vertex, so no
+further question can follow from their answers (computed from the stored
+answers with the checker's definition of adjacency). The E7 result will
+therefore have 237,639 parameters, and one more for each of the two that
+atlas finds unitary. `results/E7_s.lazy.out` does not exist until then.
 
 The work is very uneven over the KGB list. A part of 400 pairs takes a
 minute at the compact end, a few minutes up to x = 16,000, ten to thirty
@@ -478,10 +489,7 @@ because of this:
   atlas for the same question, through the same pipe, as every other
   stored answer.
 
-How long the rest takes is not known exactly. The parts and pieces that
-are left add up to about 200 worker-hours at the rates of the last hour,
-three to four hours on this machine, if the pair of λ = ρ at x = 20,925
-does not take longer than that.
+How long the two open computations take is not known.
 
 The cost is the oracle. With plain `is_unitary`, single tests of
 non-unitary parameters at the more split Cartans take from ten seconds to
