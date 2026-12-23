@@ -32,10 +32,10 @@ checkouts already in `hol/`, without rebuilding anything there.
 (E8 has 610,995 FPP vertices; its faces cannot be listed), is proved equal to
 the same slow reference, and runs in independent parts. It reproduces the
 G2 and F4 results. On split E7 it returns 237,641 unitary parameters
-(`results/E7_s.lazy.out`); two of them, the trivial representation among
-them, have their answer from atlas's table of unipotent representations and
-not from its test, which did not finish on them (see [E7](#e7)). E8 was
-measured and is far out of reach of one machine.
+(`results/E7_s.lazy.out`); one of them, the trivial representation, has
+its answer from atlas's table of unipotent representations and not from
+its test, which did not finish on it (see [E7](#e7)). E8 was measured and
+is far out of reach of one machine.
 
 ## The statement
 
@@ -362,11 +362,11 @@ the equality of the two outputs rests on neither assumption.
 - `shards.py` cuts the table into parts and checks the cut against the
   table (also after `resplit`, which cuts one part into smaller ones); the
   results are merged by `sort -u`.
-- For two parameters of E7 only: atlas's table of unipotent
-  representations (`unipotent_representations`, 253 parameters for split
-  E7), from which `atlas/fpp_unipotent.at` answers "unitary" without a
-  test. It is not loaded in an ordinary run. See *E7* below for why it
-  was used, and for what the result is without it.
+- For one parameter of E7 only, the trivial representation: atlas's
+  table of unipotent representations (`unipotent_representations`, 253
+  parameters for split E7), from which `atlas/fpp_unipotent.at` answers
+  "unitary" without a test. It is not loaded in an ordinary run. See *E7*
+  below for why it was used, and for what the result is without it.
 
 ### E7
 
@@ -392,7 +392,8 @@ run was started on 2026-12-22 at 17:57 UTC, was on 56 to 58 workers from
 unitarity have an answer on disk, none of them two different answers, and
 the result is exactly the set of the questions answered "true".
 
-**Two of the answers are not from atlas's test.** The last piece was the
+**Two answers were taken from atlas's table, and one of them has been
+confirmed by its test since.** The last piece was the
 single pair x = 20,925, λ = ρ: the spherical principal series. 13,240 of
 its questions were answered by the oracle, 2,196 of them "unitary" (84
 vertices of the FPP and 2,112 faces between them). Two were not, both
@@ -434,10 +435,16 @@ What was done instead, in three steps:
   parameters in the table, all in the results already) a full run with
   `fpp_unipotent.at` loaded gives the same lists as without.
 
-So 237,639 parameters of the result rest on atlas's unitarity test, and
-these two on atlas's table. The two `is_unitary` computations were left
-running when this was written; an answer "true" from each would remove
-the difference.
+The two `is_unitary` computations were left running. The one on
+ν = [1,1,1,0,1,1,1] finished at 14:25 UTC, 6 hours 5 minutes after it had
+started: unitary, as the table says (the answer is in
+`cache/E7_s/rho_hb_4.log`). So 237,640 parameters of the result rest on
+atlas's unitarity test, and one, the trivial representation, on atlas's
+table. The computation on the trivial representation was still running
+when this was written (6 hours, 31 GB); it is stopped if it reaches 70 GB.
+For scale: `is_unitary` on the trivial representation takes 4 seconds for
+split F4, 22 seconds for split E6 and 84 seconds for Spin(6,6), and it
+did not finish in two hours for Spin(7,7).
 
 The work is very uneven over the KGB list. A part of 400 pairs takes a
 minute at the compact end, a few minutes up to x = 16,000, ten to thirty
@@ -586,9 +593,9 @@ lists are not in the repository). So the two programs list the same
 parameters on 20,150 of the 20,926 KGB elements. Of the 16 chunks still
 running, 11 are from x = 20,250 on; the other 51,619 parameters of the
 result live on the elements of these 16 chunks, 28,548 of them on the 13
-elements of the split Cartan. The last chunk cannot finish: V2 without
-its table meets the same two computations that the checker's oracle did
-not finish.
+elements of the split Cartan. The last chunk is not expected to finish:
+V2 without its table meets the computation on the trivial representation
+that the checker's oracle did not finish.
 
 **Why the checker is slower than V2 at the split end.** At x = 19250 V2
 needs 99 s and the checker 27 minutes; at the last element, x = 20925, the
@@ -641,8 +648,9 @@ in line with the 100 CPU-years reported for V2 and means a year and a half
 on the 60 cores used for E7. The samples suggest more than a minute:
 away from the compact end an answer takes about four minutes, and E7
 needed five answers per pair on average (10.1 million for 2.0 million
-pairs, in about 800 core-hours, most of them at the split end, where two
-answers did not come at all). No E8 result was produced.
+pairs, in about 800 core-hours, most of them at the split end, where one
+answer took six hours and one did not come at all). No E8 result was
+produced.
 
 Nothing in the proofs or the program is specific to the group, and the
 parts are independent, so the same commands run E8 on a cluster with a
@@ -734,7 +742,7 @@ V2's internal bookkeeping, which the fast program here does not use.
 | `ffi/atlas_ffi.c` | the foreign function: one question to atlas, one answer |
 | `atlas/fpp_oracle.at` | atlas side: `fpp_nrm`, `fpp_uni`, `fpp_tables` |
 | `atlas/v2_reference.at` | runs the real V2 routine from scratch for comparison |
-| `atlas/fpp_unipotent.at` | optional: answers from atlas's table of unipotent representations (used for two parameters of E7) |
+| `atlas/fpp_unipotent.at` | optional: answers from atlas's table of unipotent representations (used for two parameters of E7, one confirmed by the test since) |
 | `build.sh`, `run.sh`, `compare_v2.sh`, `env.sh` | scripts |
 | `fppLazyScript.sml` | faces from adjacency, blocks, `fast2`, `cover_audit`, all proofs |
 | `fppLazyProgScript.sml` | CakeML translation, glue, `fpp2_prog` |
@@ -756,9 +764,8 @@ V2's internal bookkeeping, which the fast program here does not use.
 - A proof of `cover_ok` for `blk_orbit` from properties of the hyperplane
   arrangement that can be checked by computation, to replace the audit that
   E7 and E8 are too large for.
-- The two answers of E7 that were taken from atlas's table: `is_unitary`
-  on the trivial representation of split E7 and on the spherical
-  representation with ν = [1,1,1,0,1,1,1].
+- The one answer of E7 that rests on atlas's table: `is_unitary` on the
+  trivial representation of split E7.
 - A faster oracle for E8. The lazy search already asks only about
   vertices and about unions of unitary blocks; what remains is the cost of
   one answer.
