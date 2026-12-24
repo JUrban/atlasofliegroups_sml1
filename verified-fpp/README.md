@@ -34,8 +34,9 @@ the same slow reference, and runs in independent parts. It reproduces the
 G2 and F4 results. On split E7 it returns 237,641 unitary parameters
 (`results/E7_s.lazy.out`); one of them, the trivial representation, has
 its answer from atlas's table of unipotent representations and not from
-its test, which did not finish on it (see [E7](#e7)). E8 was measured and
-is far out of reach of one machine.
+its test, which did not finish on it (see [E7](#e7)). atlas V2, run on
+all of E7 for comparison, gives the same 237,641. E8 was measured and is
+far out of reach of one machine.
 
 ## The statement
 
@@ -385,7 +386,8 @@ all answers of the unitarity test are kept (`results/E7_s.lazy/`,
 `cache/E7_s/`). When the last part finishes the script writes
 `results/E7_s.lazy.out`.
 
-**Result.** `results/E7_s.lazy.out` has 237,641 unitary parameters. The
+**Result.** `results/E7_s.lazy.out` has 237,641 unitary parameters, the
+same set that atlas V2 gives (see *Comparison with atlas V2* below). The
 run was started on 2026-12-22 at 17:57 UTC, was on 56 to 58 workers from
 22:05 UTC, and its last part was merged on 2026-12-23 at 13:12 UTC: about
 19 hours, roughly 800 core-hours. 10,126,984 different questions of
@@ -576,8 +578,8 @@ pairs `(x, λ)` altogether. Every one of the 120 parameters listed only by
 the checker is in V2's list for the element it lives on, and every one of
 the 12 listed only by V2 is in the checker's list for the element it lives
 on; the script checks this. On F4 the per-element lists are identical
-(x = 0, 57, 113, 170, 228). This is a check of samples, not of the whole
-of E7.
+(x = 0, 57, 113, 170, 228). This was a check of samples; the whole of E7
+follows.
 
 For the whole group, `./v2_chunks.sh E7_s 40 50` runs V2 from scratch
 (without its table of unipotent representations) on all KGB elements, 50
@@ -604,9 +606,17 @@ parameters of the result that live on these elements are in V2's list for
 their element. So the two programs list the same parameters on 20,925 of
 the 20,926 KGB elements, which carry 219,799 of the 237,641 parameters.
 The last element, x = 20,925 with its 17,842 parameters, is the one V2
-cannot do from scratch. A run of V2 on it with its table switched on
-(atlas's default) was started on 2026-12-23 at 21:57 UTC with a limit of
-twelve hours; two hours later it was still on its first λ, λ = ρ.
+cannot do from scratch. It was run with V2's table switched on (atlas's
+default: the 253 unipotent representations are then put among the
+unitary ones and not tested). That took 9 hours 21 minutes and gave
+37,697 parameters; every one is in the checker's result, and all 17,842
+parameters of the result that live on x = 20,925 are among them.
+
+Put together, the lists of V2 (418 chunks and 25 single elements from
+scratch, the last element with its table) are the same 237,641
+parameters as the checker's result: `results/E7_s.v2.out` is their
+union in the format of `results/E7_s.lazy.out`, and the two files are
+identical. V2 took 138 CPU-hours for this.
 
 **Why the checker is slower than V2 at the split end.** At x = 19250 V2
 needs 99 s and the checker 27 minutes; at the last element, x = 20925, the
