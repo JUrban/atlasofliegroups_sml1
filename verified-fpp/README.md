@@ -775,18 +775,80 @@ V2's internal bookkeeping, which the fast program here does not use.
 
 ## What would come next
 
-- A formal model of the atlas foreign function, to turn "the oracle is a
-  function" into a hypothesis of an end-to-end theorem about the binary.
-- Further sound pruning rules, each with its own explicit assumption, for
-  example a cheap non-unitarity test such as the Dirac inequality. The proof
-  is set up so that a rule of the form "this test fails ⇒ not unitary" adds a
-  few lines.
-- The hermitian-locus faces needed for groups that are not equal rank.
-- A proof of `cover_ok` for `blk_orbit` from properties of the hyperplane
-  arrangement that can be checked by computation, to replace the audit that
-  E7 and E8 are too large for.
-- The one answer of E7 that rests on atlas's table: `is_unitary` on the
-  trivial representation of split E7.
-- A faster oracle for E8. The lazy search already asks only about
-  vertices and about unions of unitary blocks; what remains is the cost of
-  one answer.
+In the order in which it seems worth doing. Nothing of this has been
+started.
+
+1. **V2's own pruning, verified.** The fast program here is a new search,
+   not V2. V2 asks far fewer questions where the cost is: at x = 19,250
+   of E7 it needs 118 unitarity tests and 99 seconds, the checker 27
+   minutes, and it went through all of E7 in 138 CPU-hours (the last
+   element with its table) against roughly 800 core-hours for the
+   checker. It rules out parameters by its bottom-layer argument, without
+   a test, and it passes over pairs whose parameters live on another KGB
+   element (see *Why the checker is slower than V2 at the split end*).
+   The bottom-layer argument is the optimisation the abstract is about,
+   and here it is only checked from the outside (the two programs give
+   the same list). The proof is set up so that a rule of the form "this
+   test fails ⇒ not unitary" adds a few lines and one explicit
+   assumption; the two quick tests of the oracle (lowest K-types, Dirac
+   inequality) could move to the verified side in the same way. Anything
+   like E8 needs this first.
+
+2. **The assumptions that are open for E7.**
+   - `cover_ok` for `blk_orbit`: a proof from properties of the hyperplane
+     arrangement that can be checked by computation, to replace the audit
+     that E7 and E8 are too large for.
+   - The one answer that rests on atlas's table, the trivial
+     representation of split E7. Either `is_unitary` on a machine with
+     more than 70 GB (13.5 hours were not enough here), or, in place of
+     the table, the assumption that a one-dimensional representation is
+     unitary.
+   - `face_closed` stays a mathematical assumption; it is a statement
+     about the group and not about the program.
+
+3. **Other real forms.** The proof needs equal rank (see *Differences from
+   the abstract*). The equal-rank exceptional forms that have not been run
+   are all smaller than split E7 with its 20,926 KGB elements: F4 with
+   K = Spin(9) (15 elements), hermitian E6 (513), quasi-split E6 (1,791),
+   hermitian E7 (3,017) and quaternionic E7 (8,946). They should run with
+   what is here; this has not been tried, and how long the oracle takes
+   on them has not been measured. Quaternionic E8 (67,110 elements, a
+   fifth of split E8) is the smallest noncompact form of E8; whether it
+   is in reach has not been measured either. The forms that are not equal
+   rank (split E6, E6 with K = F4, SL(3,R)) need the faces of the
+   hermitian locus first, which V2 uses and this development does not
+   have.
+
+4. **What the atlas developers and the authors of the abstract should
+   hear.** All of it is described above, with the measurements:
+   - the reference of the abstract, all triples, is not what V2 computes
+     (138 parameters against 60 on G2); the matched triples are;
+   - the shipped verification scripts cannot fail;
+   - an atlas process that has built the largest blocks answers later
+     questions 3 to 50 times more slowly than a new process;
+   - a test at a few heights above the lowest K-type settles "not unitary"
+     answers in seconds that the full test needs up to an hour and a half
+     for, and neither the heights nor the full test is always the cheaper
+     one;
+   - V2 without its table of unipotent representations did not get past
+     `is_unitary` on the trivial representation of split E7, which needs
+     more than 13.5 hours and 70 GB;
+   - the E7 list itself, 237,641 parameters, from two programs.
+
+5. **E8.** With V2's rules it is the computation the atlas group reported
+   as about 100 CPU-years, so it needs a cluster; the parts are
+   independent and the same commands run there with a shared file system
+   for `cache/` and `results/`. A cheaper possibility: if the atlas group
+   kept the answers of their E8 run, the checker can be run against those
+   instead of asking atlas again, and only the questions that V2 never
+   asked would have to be computed. Whether they kept them, and how many
+   such questions there are, is not known here.
+
+6. **An end-to-end theorem.** A formal model of the atlas foreign
+   function, to turn "the oracle is a function" into a hypothesis of a
+   theorem about the binary. The pipe now also keeps answers on disk and
+   replaces atlas processes; that would be part of the model.
+
+7. **A write-up.** The E7 result, its agreement with V2 and the proof are
+   enough for a paper or a longer report; this file is the only
+   description so far.
