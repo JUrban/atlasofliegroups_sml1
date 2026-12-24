@@ -597,9 +597,16 @@ parameters on 20,900 of the 20,926 KGB elements. The last chunk, x from
 x = 20,925, λ = ρ, where V2 without its table meets the computation on
 the trivial representation that the checker's oracle did not finish; it
 was stopped after an hour and a half there, and a chunk prints its list
-only at the end. Runs of V2 on each of these 25
-elements alone, and on x = 20,925 with its table switched on (atlas's
-default), were started at 22:00 UTC.
+only at the end. V2 was then run on each of these 25
+elements alone (`./v2x_list.sh E7_s v2 X`, 20.5 CPU-hours in all): again
+every parameter of V2 is in the checker's result, and all 14,184
+parameters of the result that live on these elements are in V2's list for
+their element. So the two programs list the same parameters on 20,925 of
+the 20,926 KGB elements, which carry 219,799 of the 237,641 parameters.
+The last element, x = 20,925 with its 17,842 parameters, is the one V2
+cannot do from scratch. A run of V2 on it with its table switched on
+(atlas's default) was started on 2026-12-23 at 21:57 UTC with a limit of
+twelve hours; two hours later it was still on its first λ, λ = ρ.
 
 **Why the checker is slower than V2 at the split end.** At x = 19250 V2
 needs 99 s and the checker 27 minutes; at the last element, x = 20925, the
